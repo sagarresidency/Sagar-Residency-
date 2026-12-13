@@ -17,6 +17,14 @@
       #printable-receipt { position: fixed; left: 0; top: 0; width: 100%; background: white; padding: 24px; }
     }
   </style>
+  <link rel="manifest" href="manifest.json" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
 </head>
 <body class="text-slate-800 pb-24">
 
