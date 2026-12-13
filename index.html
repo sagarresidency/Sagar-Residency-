@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Sagar Residency — Apartment Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+    .tab-active { color: #0f766e; border-top: 2px solid #0f766e; font-weight: 600; }
+    @media print {
+      body * { visibility: hidden; }
+      #printable-receipt, #printable-receipt * { visibility: visible; }
+      #printable-receipt { position: fixed; left: 0; top: 0; width: 100%; background: white; padding: 24px; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- TOP HEADER -->
+  <header class="bg-teal-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+          <span>🏢</span> Sagar Residency
+        </h1>
+        <p id="header-subtitle" class="text-[11px] text-teal-100">H.No: 5-12-240/1, Mangapuram, HB Colony, Moula-Ali, Hyd-040</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="sync-btn" onclick="syncFromCloud(true)" title="Sync Live Data" class="hidden bg-teal-800 hover:bg-teal-900 text-xs px-2.5 py-1.5 rounded-lg border border-teal-600">
+          🔄
+        </button>
+        <div id="header-actions" class="hidden flex items-center gap-2">
+          <button id="mode-switch-btn" onclick="toggleAdminView()" class="hidden bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-full shadow">
+            Switch to Admin
+          </button>
+          <button onclick="logout()" class="bg-teal-800 hover:bg-teal-900 text-xs px-3 py-1.5 rounded-lg border border-teal-600">
+            Logout
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Cloud Sync Status Bar -->
+    <div id="cloud-status-bar" class="hidden bg-teal-900/90 text-teal-100 text-[11px] px-4 py-1 text-center">
+      Connected to Live Cloud Sheet • Auto-Sync Active
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+
+    <!-- ==================== 1. LOGIN SCREEN ==================== -->
+    <section id="login-screen" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex border-b border-slate-200 mb-4">
+          <button id="tab-res-login" onclick="switchLoginTab('resident')" class="flex-1 py-2 text-sm font-semibold text-teal-700 border-b-2 border-teal-700">
+            Resident Login
+          </button>
+          <button id="tab-adm-login" onclick="switchLoginTab('admin')" class="flex-1 py-2 text-sm font-medium text-slate-500">
+            Committee / Admin
+          </button>
+        </div>
+
+        <!-- Resident Login Form -->
+        <form id="resident-login-form" onsubmit="handleResidentLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Select Flat Number</label>
+            <select id="login-flat-select" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">4-Digit Flat PIN</label>
+            <input id="login-flat-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Default: 1234" required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-semibold py-3 rounded-xl shadow-sm transition">
+            Enter Resident Portal
+          </button>
+        </form>
+
+        <!-- Admin Login Form -->
+        <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Committee Role</label>
+              <select id="login-admin-role" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                <option value="Treasurer">Treasurer</option>
+                <option value="Secretary">Secretary</option>
+                <option value="President">President</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Your Own Flat No.</label>
+              <select id="login-admin-flat" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Committee Passcode</label>
+            <input id="login-admin-pass" type="password" placeholder="Default: ADMIN2026" required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl shadow-sm transition">
+            Enter Admin Dashboard
+          </button>
+        </form>
+      </div>
+
+      <!-- Public Emergency & Essential Contacts -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase text-slate-500">Emergency & Essential Contacts</h2>
+          <span class="text-[10px] text-slate-400">24/7 Society Support</span>
+        </div>
+        <div id="public-contacts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. RESIDENT PORTAL ==================== -->
+    <section id="resident-portal" class="hidden space-y-4">
+      
+      <!-- TAB: HOME -->
+      <div id="res-tab-home" class="res-tab-content space-y-4">
+        <!-- Personal Defaulter / Overdue Alert Banner (Shown automatically when flat crosses threshold) -->
+        <div id="res-overdue-alert" class="hidden bg-rose-50 border border-rose-300 rounded-2xl p-4"></div>
+
+        <!-- Pinned Notice Banner -->
+        <div id="pinned-notice-box" class="bg-amber-50 border border-amber-200 rounded-2xl p-4"></div>
+
+        <!-- My Maintenance Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-semibold uppercase text-slate-400">Maintenance Status</span>
+              <h2 id="res-home-month" class="text-lg font-bold text-slate-800 mt-0.5">—</h2>
+              <p id="res-home-resident-name" class="text-xs text-slate-500 mt-0.5">—</p>
+            </div>
+            <span id="res-home-status-badge" class="px-3 py-1 rounded-full text-xs font-bold">—</span>
+          </div>
+          <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <div>
+              <p id="res-home-amt-label" class="text-xs text-slate-500">Amount Payable</p>
+              <p id="res-home-amount" class="text-2xl font-bold text-slate-900">₹0</p>
+            </div>
+            <button id="res-home-pay-btn" onclick="switchResTab('bills')" class="bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm">
+              Pay / View Receipt
+            </button>
+          </div>
+        </div>
+
+        <!-- Society Fund Snapshot -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Society Fund Transparency</h3>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-emerald-50 rounded-xl p-3">
+              <p class="text-[11px] text-emerald-700 font-medium">Collected</p>
+              <p id="res-fund-in" class="text-sm font-bold text-emerald-900 mt-0.5">₹0</p>
+            </div>
+            <div class="bg-rose-50 rounded-xl p-3">
+              <p class="text-[11px] text-rose-700 font-medium">Expenses</p>
+              <p id="res-fund-out" class="text-sm font-bold text-rose-900 mt-0.5">₹0</p>
+            </div>
+            <div class="bg-slate-100 rounded-xl p-3">
+              <p class="text-[11px] text-slate-600 font-medium">Net Balance</p>
+              <p id="res-fund-bal" class="text-sm font-bold text-slate-900 mt-0.5">₹0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Emergency & Essential Contacts on Resident Home -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Emergency & Essential Numbers</h3>
+          <div id="res-home-contacts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- TAB: BILLS & UPI PAYMENT -->
+      <div id="res-tab-bills" class="res-tab-content hidden space-y-4">
+        <div id="res-active-bill-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4"></div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">My Payment & Receipt History</h3>
+            <span class="text-[11px] text-slate-400">Tap any month to Pay or View</span>
+          </div>
+          <div id="res-bill-history" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB: ACCOUNTS & NOTICES -->
+      <div id="res-tab-accounts" class="res-tab-content hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Society Noticeboard</h3>
+          <div id="res-notices-list" class="space-y-3"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Society Expense Ledger</h3>
+            <span class="text-xs text-slate-400">Read-Only</span>
+          </div>
+          <div id="res-expenses-list" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- TAB: HELPDESK & DIRECTORY -->
+      <div id="res-tab-directory" class="res-tab-content hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-1">Raise Complaint / Request Committee Notice</h3>
+          <p class="text-xs text-slate-500 mb-3">Report maintenance faults, neighbour concerns, parking issues, or request a general notice.</p>
+          <form onsubmit="submitComplaint(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select id="comp-category" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="Plumbing / Water">Plumbing / Water</option>
+                <option value="Electrical / Common Lights">Electrical / Common Lights</option>
+                <option value="Lift / Generator">Lift / Generator</option>
+                <option value="Cleaning / Garbage">Cleaning / Garbage</option>
+                <option value="Security / Parking">Security / Parking</option>
+                <option value="Neighbour / Noise / Pet Issue">Neighbour / Noise / Pet Issue</option>
+                <option value="Request Society Notice">Request Society Notice</option>
+                <option value="Other">Other</option>
+              </select>
+              <input id="comp-desc" type="text" required placeholder="Describe issue or notice request..." class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <button type="submit" class="bg-teal-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
+              Submit to Committee
+            </button>
+          </form>
+          <div id="res-complaints-list" class="mt-4 space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-800">48-Flat Directory</h3>
+            <input id="dir-search" oninput="renderDirectory()" type="text" placeholder="Search flat, name, vehicle..." class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs w-44" />
+          </div>
+          <div id="res-directory-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto text-sm"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 3. COMMITTEE / ADMIN PORTAL ==================== -->
+    <section id="admin-portal" class="hidden space-y-4">
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button onclick="switchAdminTab('billing')" class="adm-pill bg-teal-700 text-white text-xs font-semibold px-3.5 py-2 rounded-full whitespace-nowrap" data-tab="billing">
+          Billing & Defaulters
+        </button>
+        <button onclick="switchAdminTab('expenses')" class="adm-pill bg-white text-slate-700 border border-slate-200 text-xs font-semibold px-3.5 py-2 rounded-full whitespace-nowrap" data-tab="expenses">
+          Expenses & Cashbook
+        </button>
+        <button onclick="switchAdminTab('notices')" class="adm-pill bg-white text-slate-700 border border-slate-200 text-xs font-semibold px-3.5 py-2 rounded-full whitespace-nowrap" data-tab="notices">
+          Notices & Complaints
+        </button>
+        <button onclick="switchAdminTab('flats')" class="adm-pill bg-white text-slate-700 border border-slate-200 text-xs font-semibold px-3.5 py-2 rounded-full whitespace-nowrap" data-tab="flats">
+          48 Flats, Contacts & Settings
+        </button>
+      </div>
+
+      <!-- ADMIN TAB 1: BILLING, DEFAULTERS & VERIFICATION -->
+      <div id="adm-tab-billing" class="adm-tab-content space-y-4">
+        <!-- Generate Monthly Bills -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-2">Generate Monthly Maintenance (All 48 Flats)</h3>
+          <form onsubmit="generateMonthlyBills(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input id="gen-month" type="text" placeholder="e.g. January 2027" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="gen-amount" type="number" placeholder="Amount ₹ (e.g. 2500)" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="gen-due-date" type="date" required title="Due Date" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <button type="submit" class="bg-teal-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl">
+              Generate 48 Bills
+            </button>
+          </form>
+        </div>
+
+        <!-- Defaulter Reminder Engine -->
+        <div class="bg-rose-50/70 rounded-2xl shadow-sm border border-rose-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-rose-950 flex items-center gap-1.5">
+                <span>🔔</span> Defaulter Reminder Push
+              </h3>
+              <p id="defaulter-rule-desc" class="text-xs text-rose-800 mt-0.5">Filter flats overdue beyond grace days or consecutive missed months.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="defaulter-filter-mode" onchange="renderDefaultersQueue()" class="rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800">
+                <option value="RULE_MATCH">Overdue Rule (Days OR Missed Months)</option>
+                <option value="OVERDUE_DAYS">Overdue &gt; Grace Days Only</option>
+                <option value="CONSECUTIVE">Consecutive Missed Months Only</option>
+              </select>
+              <button onclick="pushInAppDefaulterNotice()" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">
+                Push Notice to All Defaulters
+              </button>
+            </div>
+          </div>
+          <div id="adm-defaulters-list" class="divide-y divide-rose-200/70 max-h-64 overflow-y-auto text-sm"></div>
+        </div>
+
+        <!-- Payment Verification & Collection Status -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">All Bills & Payment Verification</h3>
+              <p id="adm-collection-summary" class="text-xs text-slate-500">—</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="adm-bill-filter" onchange="renderAdminBills()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                <option value="ALL">All Bills</option>
+                <option value="PENDING_VERIFY">Needs Verification</option>
+                <option value="UNPAID">Unpaid / Due</option>
+                <option value="PAID">Verified Paid</option>
+              </select>
+              <button onclick="deleteMonthBillsPrompt()" class="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+                Delete Month
+              </button>
+            </div>
+          </div>
+          <div id="adm-bills-list" class="divide-y divide-slate-100 max-h-[480px] overflow-y-auto text-sm"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 2: EXPENSES -->
+      <div id="adm-tab-expenses" class="adm-tab-content hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Record Society Expense</h3>
+          <form onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="exp-title" type="text" required placeholder="Expense title (e.g. Watchman Salary)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="exp-amount" type="number" required placeholder="Amount ₹" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <select id="exp-category" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Staff & Security">Staff & Security</option>
+              <option value="Electricity & Water">Electricity & Water</option>
+              <option value="Lift & Generator AMC">Lift & Generator AMC</option>
+              <option value="Repairs & Plumbing">Repairs & Plumbing</option>
+              <option value="Housekeeping & Misc">Housekeeping & Misc</option>
+            </select>
+            <input id="exp-date" type="date" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <button type="submit" class="sm:col-span-2 bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl">
+              + Add Expense Entry
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">All Expenses</h3>
+            <button onclick="exportCSV()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-semibold">
+              Export CSV Ledger
+            </button>
+          </div>
+          <div id="adm-expenses-list" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 3: NOTICES & COMPLAINTS -->
+      <div id="adm-tab-notices" class="adm-tab-content hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Publish Society Notice</h3>
+          <form onsubmit="addNotice(event)" class="space-y-3">
+            <input id="not-title" type="text" required placeholder="Notice Headline (e.g. Overhead Tank Cleaning / Parking Rule)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <textarea id="not-body" rows="2" required placeholder="Details, date, and instructions..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs text-slate-600">
+                <input id="not-pin" type="checkbox" checked class="rounded text-teal-700" /> Pin to Resident Home Screen
+              </label>
+              <button type="submit" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                Post Notice
+              </button>
+            </div>
+          </form>
+          <div id="adm-notices-list" class="mt-4 space-y-2 border-t border-slate-100 pt-3"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Resident Complaints & Notice Requests</h3>
+          <div id="adm-complaints-list" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 4: 48 FLATS, CONTACTS & SETTINGS -->
+      <div id="adm-tab-flats" class="adm-tab-content hidden space-y-4">
+        <!-- Emergency & Essential Numbers Manager -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Manage Emergency & Essential Numbers</h3>
+              <p class="text-xs text-slate-500">Displayed on Login & Resident Home pages.</p>
+            </div>
+            <button type="button" onclick="openContactModal()" class="bg-teal-700 text-white text-xs font-bold px-3 py-2 rounded-xl">
+              + Add Contact
+            </button>
+          </div>
+          <div id="adm-contacts-list" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+
+        <!-- Society UPI, Defaulter Rules & Cloud Sync Settings -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <h3 class="text-sm font-bold text-slate-800">Society UPI, Reminder Rules & Live Cloud Sync</h3>
+          <form onsubmit="saveSocietySettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Society UPI ID</label>
+              <input id="set-upi-id" type="text" required placeholder="sagarresidency@sbi" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Payee Name</label>
+              <input id="set-upi-name" type="text" required placeholder="Sagar Residency Association" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Default Monthly Maintenance (₹)</label>
+              <input id="set-default-amt" type="number" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Admin Passcode</label>
+              <input id="set-admin-pass" type="text" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Reminder After Overdue Days</label>
+              <input id="set-overdue-days" type="number" min="1" max="90" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Reminder After Missed Months</label>
+              <input id="set-missed-months" type="number" min="1" max="12" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Razorpay / Autopay Link (Optional)</label>
+              <input id="set-autopay-url" type="url" placeholder="https://rzp.io/i/your-society-autopay-link" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Google Apps Script Web App URL (Live 48-Flat Sync)</label>
+              <input id="set-cloud-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div class="sm:col-span-2 flex flex-wrap gap-2 pt-1">
+              <button type="submit" class="bg-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Save & Sync Settings</button>
+              <button type="button" onclick="syncFromCloud(true)" class="bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold px-4 py-2.5 rounded-xl">Test Cloud Pull</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Export & Import Backup Section -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Export & Import Data Backup</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Download a full backup file of all 48 flats, bills, contacts, settings, and expenses, or restore from a saved JSON backup.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="exportBackupJSON()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
+              ⬇ Export JSON Backup
+            </button>
+            <button type="button" onclick="exportCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-4 py-2.5 rounded-xl">
+              ⬇ Export CSV Ledger
+            </button>
+            <label class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
+              ⬆ Import JSON Backup
+              <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 48 Flats Editor -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Manage 48 Flats & WhatsApp Login Links</h3>
+            <input id="adm-flat-search" oninput="renderAdminFlats()" type="text" placeholder="Filter flat/name..." class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs w-36" />
+          </div>
+          <div id="adm-flats-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto text-sm"></div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION (RESIDENT VIEW) -->
+  <nav id="resident-bottom-nav" class="hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 text-center text-[11px]">
+      <button onclick="switchResTab('home')" class="res-nav-btn tab-active py-2.5 flex flex-col items-center gap-0.5" data-tab="home">
+        <span class="text-base">🏠</span><span>Home</span>
+      </button>
+      <button onclick="switchResTab('bills')" class="res-nav-btn text-slate-500 py-2.5 flex flex-col items-center gap-0.5" data-tab="bills">
+        <span class="text-base">💳</span><span>Pay & Receipts</span>
+      </button>
+      <button onclick="switchResTab('accounts')" class="res-nav-btn text-slate-500 py-2.5 flex flex-col items-center gap-0.5" data-tab="accounts">
+        <span class="text-base">📊</span><span>Accounts</span>
+      </button>
+      <button onclick="switchResTab('directory')" class="res-nav-btn text-slate-500 py-2.5 flex flex-col items-center gap-0.5" data-tab="directory">
+        <span class="text-base">🛠️</span><span>Help & Directory</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- DIGITAL RECEIPT MODAL -->
+  <div id="receipt-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
+      <div id="printable-receipt" class="p-6 space-y-4">
+        <div class="text-center border-b border-dashed border-slate-300 pb-4">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 text-2xl mb-2">✓</div>
+          <h2 class="text-lg font-bold text-slate-900">Sagar Residency</h2>
+          <p class="text-[11px] text-slate-500">H.No: 5-12-240/1, Mangapuram, HB Colony, Moula-Ali, Hyd-040</p>
+          <p class="text-xs font-semibold text-teal-700 mt-1">Maintenance Payment Receipt • Thank You!</p>
+        </div>
+        <div id="receipt-details" class="space-y-2 text-sm"></div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center text-xs text-emerald-800">
+          Thank you for your timely contribution toward Sagar Residency upkeep.
+        </div>
+      </div>
+      <div class="bg-slate-50 px-6 py-3 flex flex-wrap gap-2 justify-between border-t border-slate-200">
+        <button id="receipt-whatsapp-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl">
+          Share on WhatsApp
+        </button>
+        <button onclick="window.print()" class="bg-slate-200 text-slate-800 text-xs font-semibold py-2.5 px-3 rounded-xl">
+          Print / PDF
+        </button>
+        <button onclick="closeReceiptModal()" class="text-slate-500 text-xs font-semibold px-2 py-2.5">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLAT EDIT MODAL (ADMIN) -->
+  <div id="flat-edit-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl">
+      <h3 id="edit-flat-title" class="text-base font-bold text-slate-900">Edit Flat</h3>
+      <form onsubmit="saveFlatEdit(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="edit-flat-no" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500">Resident / Owner Name</label>
+          <input id="edit-flat-name" type="text" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500">Occupancy</label>
+            <select id="edit-flat-type" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 bg-white">
+              <option value="Owner">Owner</option>
+              <option value="Tenant">Tenant</option>
+              <option value="Vacant">Vacant</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500">4-Digit Login PIN</label>
+            <input id="edit-flat-pin" type="text" maxlength="4" pattern="\d{4}" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500">WhatsApp Mobile (10 digits)</label>
+            <input id="edit-flat-phone" type="tel" placeholder="9876543210" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500">Vehicle / Parking</label>
+            <input id="edit-flat-vehicle" type="text" placeholder="TS09AB1234" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="document.getElementById('flat-edit-modal').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Save Flat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONTACT ADD / EDIT MODAL (ADMIN) -->
+  <div id="contact-edit-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl">
+      <h3 id="contact-modal-title" class="text-base font-bold text-slate-900">Add Emergency / Essential Contact</h3>
+      <form onsubmit="saveContactEdit(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="edit-contact-idx" value="-1" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500">Service / Role</label>
+          <input id="edit-contact-role" type="text" required placeholder="e.g. Main Gate Watchman / Plumber / Ambulance" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500">Person / Agency Name</label>
+          <input id="edit-contact-name" type="text" required placeholder="e.g. Ramesh" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500">Phone Number</label>
+          <input id="edit-contact-phone" type="tel" required placeholder="e.g. 9876543210" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="document.getElementById('contact-edit-modal').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Save Contact</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ==================== OPTIONAL HARDCODED CLOUD URL ====================
+    const DEFAULT_CLOUD_URL = "";
+    const STORAGE_KEY = 'sagar_residency_v2';
+
+    // Pre-populated 48 owner names from Sagar Residency directory board
+    const SAGAR_DIRECTORY_NAMES = {
+      "101": "G. Madhavi",
+      "102": "Ch. Lazar",
+      "103": "P. Laxman Rao",
+      "104": "B. Krishna Rao",
+      "105": "J. Deva Sundar",
+      "106": "P. Uma Rani",
+      "107": "N. Srinivas",
+      "108": "V. Rajani Rani",
+      "109": "L. Sai Krishna",
+      "110": "Pandla Kanakaiah",
+      "111": "B. Madhu Mohan",
+      "112": "M. E. Prasad",
+      "201": "T. Praveen Kumar",
+      "202": "N. Bhasker Patel",
+      "203": "S. N. Balraj",
+      "204": "R. Amarnath Babu",
+      "205": "Doddi Shobha",
+      "206": "L. Vijaya Gowri",
+      "207": "P. Bhagya Rekha",
+      "208": "M. Ravi",
+      "209": "P. Sunitha",
+      "210": "E. Vaikuntamma",
+      "211": "Y. Supriya Reddy",
+      "212": "M. M. Sahoo",
+      "301": "A. V. Krishna Pavan",
+      "302": "D. V. Parvathi",
+      "303": "Ch. Venkateswarlu",
+      "304": "P. Ravi Varma",
+      "305": "K. V. S. S. Ravi Kanth",
+      "306": "S. A. Choudary",
+      "307": "Pitla Krishna",
+      "308": "S. Pradeep Kumar (Chinni)",
+      "309": "M. Sravan Kumar",
+      "310": "N. Ram Reddy",
+      "311": "M. Daya Sagar",
+      "312": "P. Krishna Mohan Rao",
+      "401": "V. Kameswara Rao",
+      "402": "P. Madhu Murthy",
+      "403": "V. V. R. A. Prasad",
+      "404": "B. Rajaiah",
+      "405": "P. V. Ramayya",
+      "406": "Ch. Jogi Raju",
+      "407": "K. John Ratnam",
+      "408": "J. Sumithra",
+      "409": "J. Ashok Kumar",
+      "410": "U. Bala Brahma Chary",
+      "411": "A. Satyanarayana",
+      "412": "V. L. K. Kumari"
+    };
+
+    function generate48Flats() {
+      const floors = [1, 2, 3, 4];
+      const flats = {};
+      floors.forEach(floor => {
+        for (let unit = 1; unit <= 12; unit++) {
+          const flatNo = `${floor}${String(unit).padStart(2, '0')}`;
+          flats[flatNo] = {
+            flatNo,
+            name: SAGAR_DIRECTORY_NAMES[flatNo] || `Resident ${flatNo}`,
+            type: 'Owner',
+            phone: '',
+            vehicle: `P-${flatNo}`,
+            pin: '1234'
+          };
+        }
+      });
+      return flats;
+    }
+
+    function getCurrentMonthLabel() {
+      return new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    }
+
+    function getDefaultDueDateISO() {
+      const now = new Date();
+      const due = new Date(now.getFullYear(), now.getMonth(), 10);
+      return due.toISOString().slice(0, 10);
+    }
+
+    function createDefaultState() {
+      const flats = generate48Flats();
+      const currentMonth = getCurrentMonthLabel();
+      const defaultDue = getDefaultDueDateISO();
+      const bills = {};
+      Object.keys(flats).forEach(flatNo => {
+        bills[`${flatNo}_${currentMonth}`] = {
+          id: `${flatNo}_${currentMonth}`,
+          flatNo,
+          month: currentMonth,
+          amount: 2500,
+          dueDate: defaultDue,
+          status: 'UNPAID',
+          utr: '',
+          paidDate: '',
+          receiptNo: ''
+        };
+      });
+
+      return {
+        settings: {
+          upiId: 'sagarresidency@sbi',
+          upiName: 'Sagar Residency Association',
+          defaultAmount: 2500,
+          adminPass: 'ADMIN2026',
+          overdueDaysThreshold: 15,
+          missedMonthsThreshold: 2,
+          autopayUrl: '',
+          cloudUrl: DEFAULT_CLOUD_URL
+        },
+        flats,
+        bills,
+        expenses: [
+          { id: 'EXP-1', title: 'Security Guard Monthly Salary', category: 'Staff & Security', amount: 28000, date: new Date().toISOString().slice(0,10) },
+          { id: 'EXP-2', title: 'Common Area Electricity & Lift', category: 'Electricity & Water', amount: 14500, date: new Date().toISOString().slice(0,10) },
+          { id: 'EXP-3', title: 'Housekeeping & Garbage Collection', category: 'Housekeeping & Misc', amount: 12000, date: new Date().toISOString().slice(0,10) }
+        ],
+        notices: [
+          {
+            id: 'NOT-1',
+            title: 'Monthly Maintenance & UPI QR Payment Active',
+            body: 'Residents can pay monthly maintenance directly via UPI QR in the Pay & Receipts tab and download instant receipts.',
+            date: new Date().toLocaleDateString('en-IN'),
+            pinned: true
+          }
+        ],
+        complaints: [],
+        contacts: [
+          { role: 'Main Gate Watchman', name: 'Ramesh', phone: '9000000001' },
+          { role: 'Society Electrician', name: 'Suresh Electricals', phone: '9000000002' },
+          { role: 'Society Plumber', name: 'Venkatesh Plumbing', phone: '9000000003' },
+          { role: 'Lift Emergency Rescue', name: 'Kone / Johnson Support', phone: '18001036677' }
+        ]
+      };
+    }
+
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || createDefaultState();
+    if (!appState.settings.cloudUrl && DEFAULT_CLOUD_URL) appState.settings.cloudUrl = DEFAULT_CLOUD_URL;
+    if (!appState.settings.overdueDaysThreshold) appState.settings.overdueDaysThreshold = 15;
+    if (!appState.settings.missedMonthsThreshold) appState.settings.missedMonthsThreshold = 2;
+
+    let session = JSON.parse(localStorage.getItem('sagar_session')) || null;
+    let isAdminView = false;
+    let selectedBillId = null;
+
+    // ==================== 2-WAY GOOGLE SHEETS CLOUD SYNC ====================
+    function getCloudUrl() {
+      return appState.settings.cloudUrl || DEFAULT_CLOUD_URL;
+    }
+
+    function updateCloudUI() {
+      const hasCloud = Boolean(getCloudUrl());
+      document.getElementById('sync-btn').classList.toggle('hidden', !hasCloud);
+      document.getElementById('cloud-status-bar').classList.toggle('hidden', !hasCloud);
+    }
+
+    async function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      const url = getCloudUrl();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveState', state: appState })
+        });
+      } catch (e) {
+        console.warn('Cloud push warning:', e);
+      }
+    }
+
+    async function syncFromCloud(showAlert = false) {
+      const url = getCloudUrl();
+      if (!url) {
+        if (showAlert) alert('Please enter your Google Apps Script Web App URL in Settings first.');
+        return;
+      }
+      try {
+        const res = await fetch(`${url}?action=getState&t=${Date.now()}`);
+        const data = await res.json();
+        if (data && data.flats && data.settings) {
+          if (!data.settings.cloudUrl) data.settings.cloudUrl = url;
+          appState = data;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          populateFlatDropdowns();
+          renderContactsLists();
+          if (session) renderActiveView();
+          if (showAlert) alert('Synced latest data from Google Sheets!');
+        } else if (showAlert) {
+          alert('Connected to Google Sheet, but no saved data found yet. Click "Save & Sync Settings" to push initial data.');
+        }
+      } catch (err) {
+        if (showAlert) alert('Could not reach Google Sheet URL. Check that Web App access is set to "Anyone".');
+      }
+    }
+
+    // ==================== BOOTSTRAP & MAGIC LINK LOGIN ====================
+    async function init() {
+      populateFlatDropdowns();
+      renderContactsLists();
+      updateCloudUI();
+
+      const params = new URLSearchParams(window.location.search);
+      const qSync = params.get('sync');
+      if (qSync) {
+        appState.settings.cloudUrl = qSync;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateCloudUI();
+      }
+
+      if (getCloudUrl()) {
+        await syncFromCloud(false);
+      }
+
+      const qFlat = params.get('flat');
+      const qPin = params.get('pin');
+      if (qFlat && qPin && appState.flats[qFlat] && appState.flats[qFlat].pin === qPin) {
+        session = { role: 'resident', flatNo: qFlat };
+        localStorage.setItem('sagar_session', JSON.stringify(session));
+      }
+      if (qFlat || qPin || qSync) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      if (session) {
+        enterPortal();
+      }
+    }
+
+    function populateFlatDropdowns() {
+      const optionsHtml = Object.keys(appState.flats).sort().map(f =>
+        `<option value="${f}">Flat ${f} — ${appState.flats[f].name}</option>`
+      ).join('');
+      document.getElementById('login-flat-select').innerHTML = optionsHtml;
+      document.getElementById('login-admin-flat').innerHTML = optionsHtml;
+    }
+
+    function renderContactsLists() {
+      const html = appState.contacts.map(c => `
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+          <div>
+            <p class="font-semibold text-slate-800 text-xs">${c.role}</p>
+            <p class="text-[11px] text-slate-500">${c.name} • ${c.phone}</p>
+          </div>
+          <a href="tel:${c.phone}" class="bg-teal-50 text-teal-700 font-bold text-xs px-2.5 py-1.5 rounded-lg">Call</a>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400">No contacts listed.</p>';
+
+      const pubEl = document.getElementById('public-contacts-list');
+      const resEl = document.getElementById('res-home-contacts-list');
+      if (pubEl) pubEl.innerHTML = html;
+      if (resEl) resEl.innerHTML = html;
+    }
+
+    // ==================== AUTHENTICATION ====================
+    function switchLoginTab(tab) {
+      const isRes = tab === 'resident';
+      document.getElementById('resident-login-form').classList.toggle('hidden', !isRes);
+      document.getElementById('admin-login-form').classList.toggle('hidden', isRes);
+      document.getElementById('tab-res-login').className = isRes
+        ? 'flex-1 py-2 text-sm font-semibold text-teal-700 border-b-2 border-teal-700'
+        : 'flex-1 py-2 text-sm font-medium text-slate-500';
+      document.getElementById('tab-adm-login').className = !isRes
+        ? 'flex-1 py-2 text-sm font-semibold text-slate-900 border-b-2 border-slate-900'
+        : 'flex-1 py-2 text-sm font-medium text-slate-500';
+    }
+
+    function handleResidentLogin(e) {
+      e.preventDefault();
+      const flatNo = document.getElementById('login-flat-select').value;
+      const pin = document.getElementById('login-flat-pin').value.trim();
+      if (appState.flats[flatNo]?.pin === pin) {
+        session = { role: 'resident', flatNo };
+        selectedBillId = null;
+        localStorage.setItem('sagar_session', JSON.stringify(session));
+        enterPortal();
+      } else {
+        alert('Incorrect PIN for Flat ' + flatNo + '. Default PIN is 1234 unless changed by Admin.');
+      }
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const role = document.getElementById('login-admin-role').value;
+      const ownFlat = document.getElementById('login-admin-flat').value;
+      const pass = document.getElementById('login-admin-pass').value.trim();
+      if (pass === appState.settings.adminPass) {
+        session = { role: 'admin', adminTitle: role, flatNo: ownFlat };
+        selectedBillId = null;
+        localStorage.setItem('sagar_session', JSON.stringify(session));
+        isAdminView = true;
+        enterPortal();
+      } else {
+        alert('Invalid Committee Passcode.');
+      }
+    }
+
+    function logout() {
+      session = null;
+      isAdminView = false;
+      selectedBillId = null;
+      localStorage.removeItem('sagar_session');
+      location.reload();
+    }
+
+    function enterPortal() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('header-actions').classList.remove('hidden');
+
+      if (session.role === 'admin') {
+        document.getElementById('mode-switch-btn').classList.remove('hidden');
+      }
+      renderActiveView();
+    }
+
+    function toggleAdminView() {
+      isAdminView = !isAdminView;
+      renderActiveView();
+    }
+
+    function renderActiveView() {
+      const resPortal = document.getElementById('resident-portal');
+      const admPortal = document.getElementById('admin-portal');
+      const resNav = document.getElementById('resident-bottom-nav');
+      const switchBtn = document.getElementById('mode-switch-btn');
+
+      if (isAdminView && session.role === 'admin') {
+        resPortal.classList.add('hidden');
+        resNav.classList.add('hidden');
+        admPortal.classList.remove('hidden');
+        document.getElementById('header-subtitle').textContent = `Admin (${session.adminTitle} • Flat ${session.flatNo})`;
+        switchBtn.textContent = `Flat ${session.flatNo} View`;
+        renderAdminAll();
+      } else {
+        admPortal.classList.add('hidden');
+        resPortal.classList.remove('hidden');
+        resNav.classList.remove('hidden');
+        const flat = appState.flats[session.flatNo];
+        document.getElementById('header-subtitle').textContent = `Flat ${flat.flatNo} • ${flat.name}`;
+        switchBtn.textContent = 'Admin Panel';
+        renderResidentAll();
+      }
+    }
+
+    // ==================== DEFAULTER CALCULATION ENGINE ====================
+    function getDaysOverdue(dueDateStr) {
+      if (!dueDateStr) return 0;
+      const due = new Date(dueDateStr + 'T00:00:00');
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diffMs = today - due;
+      return diffMs > 0 ? Math.floor(diffMs / (1000 * 60 * 60 * 24)) : 0;
+    }
+
+    function getFlatDefaulterStats(flatNo) {
+      const flatBills = Object.values(appState.bills).filter(b => b.flatNo === flatNo);
+      const unpaidBills = flatBills.filter(b => b.status === 'UNPAID');
+      const totalDue = unpaidBills.reduce((s, b) => s + Number(b.amount), 0);
+
+      // Compute max consecutive unpaid bills from bill sequence
+      let maxConsecutive = 0;
+      let currentStreak = 0;
+      flatBills.forEach(b => {
+        if (b.status === 'UNPAID') {
+          currentStreak++;
+          if (currentStreak > maxConsecutive) maxConsecutive = currentStreak;
+        } else {
+          currentStreak = 0;
+        }
+      });
+
+      // Compute max overdue days among unpaid bills
+      let maxDaysOverdue = 0;
+      unpaidBills.forEach(b => {
+        const d = getDaysOverdue(b.dueDate);
+        if (d > maxDaysOverdue) maxDaysOverdue = d;
+      });
+
+      const daysLimit = Number(appState.settings.overdueDaysThreshold || 15);
+      const monthsLimit = Number(appState.settings.missedMonthsThreshold || 2);
+
+      const isOverdueDays = maxDaysOverdue >= daysLimit;
+      const isConsecutiveMissed = maxConsecutive >= monthsLimit;
+
+      return {
+        flatNo,
+        flat: appState.flats[flatNo],
+        unpaidBills,
+        unpaidCount: unpaidBills.length,
+        totalDue,
+        maxConsecutive,
+        maxDaysOverdue,
+        isOverdueDays,
+        isConsecutiveMissed,
+        isDefaulter: unpaidBills.length > 0 && (isOverdueDays || isConsecutiveMissed)
+      };
+    }
+
+    // ==================== RESIDENT VIEW RENDERING ====================
+    function switchResTab(tabName) {
+      document.querySelectorAll('.res-tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`res-tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.res-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+    }
+
+    function getFlatBills(flatNo) {
+      return Object.values(appState.bills).filter(b => b.flatNo === flatNo);
+    }
+
+    function selectBillToPay(billId) {
+      selectedBillId = billId;
+      renderResidentAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderResidentAll() {
+      const flatNo = session.flatNo;
+      const flat = appState.flats[flatNo];
+      const flatBills = getFlatBills(flatNo);
+      const unpaidBills = flatBills.filter(b => b.status === 'UNPAID');
+      const totalDueAmt = unpaidBills.reduce((sum, b) => sum + Number(b.amount), 0);
+      const stats = getFlatDefaulterStats(flatNo);
+
+      let activeBill = flatBills.find(b => b.id === selectedBillId)
+        || unpaidBills[0]
+        || flatBills[flatBills.length - 1];
+      if (activeBill) selectedBillId = activeBill.id;
+
+      // Personal Overdue / Defaulter Alert Banner
+      const overdueBanner = document.getElementById('res-overdue-alert');
+      if (stats.isDefaulter) {
+        const reasons = [];
+        if (stats.isOverdueDays) reasons.push(`overdue by ${stats.maxDaysOverdue} days`);
+        if (stats.isConsecutiveMissed) reasons.push(`${stats.maxConsecutive} consecutive unpaid months`);
+        overdueBanner.classList.remove('hidden');
+        overdueBanner.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold uppercase text-rose-800">⚠️ Overdue Maintenance Reminder</p>
+              <p class="text-xs text-rose-900 mt-1">
+                Dear <strong>${flat.name}</strong>, your maintenance of <strong>₹${stats.totalDue.toLocaleString('en-IN')}</strong> (${stats.unpaidBills.map(b => b.month).join(', ')}) is ${reasons.join(' and ')}. Please clear dues at the earliest.
+              </p>
+            </div>
+            <button onclick="switchResTab('bills')" class="bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg whitespace-nowrap">
+              Pay Now
+            </button>
+          </div>
+        `;
+      } else {
+        overdueBanner.classList.add('hidden');
+      }
+
+      // Pinned Notice
+      const pinned = appState.notices.find(n => n.pinned) || appState.notices[0];
+      document.getElementById('pinned-notice-box').innerHTML = pinned ? `
+        <div class="flex items-start gap-2.5">
+          <span class="text-lg">📢</span>
+          <div>
+            <p class="text-xs font-bold text-amber-900 uppercase">Society Announcement • ${pinned.date}</p>
+            <p class="text-sm font-bold text-slate-900 mt-0.5">${pinned.title}</p>
+            <p class="text-xs text-slate-700 mt-1">${pinned.body}</p>
+          </div>
+        </div>
+      ` : '<p class="text-xs text-slate-500">No active announcements.</p>';
+
+      // Home Maintenance Card
+      if (activeBill) {
+        document.getElementById('res-home-month').textContent = unpaidBills.length > 1
+          ? `${unpaidBills.length} Months Due (${unpaidBills.map(b => b.month).join(', ')})`
+          : activeBill.month;
+        document.getElementById('res-home-resident-name').textContent = `Flat ${flat.flatNo} • ${flat.name}`;
+        document.getElementById('res-home-amount').textContent = unpaidBills.length > 0
+          ? `₹${totalDueAmt.toLocaleString('en-IN')}`
+          : `₹${activeBill.amount.toLocaleString('en-IN')}`;
+        document.getElementById('res-home-amt-label').textContent = unpaidBills.length > 1 ? 'Total Unpaid Balance' : 'Amount';
+
+        const badge = document.getElementById('res-home-status-badge');
+        if (unpaidBills.length === 0 && activeBill.status === 'PAID') {
+          badge.textContent = '✓ All Paid';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        } else if (unpaidBills.length === 0 && activeBill.status === 'PENDING_VERIFY') {
+          badge.textContent = '⏳ Receipt Issued';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        } else {
+          badge.textContent = `${unpaidBills.length} Due`;
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+        }
+      }
+
+      // Society Fund Totals
+      const totalCollected = Object.values(appState.bills)
+        .filter(b => b.status === 'PAID')
+        .reduce((sum, b) => sum + Number(b.amount), 0);
+      const totalExpense = appState.expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+      document.getElementById('res-fund-in').textContent = `₹${totalCollected.toLocaleString('en-IN')}`;
+      document.getElementById('res-fund-out').textContent = `₹${totalExpense.toLocaleString('en-IN')}`;
+      document.getElementById('res-fund-bal').textContent = `₹${(totalCollected - totalExpense).toLocaleString('en-IN')}`;
+
+      renderContactsLists();
+      renderResidentPaymentCard(activeBill, flat);
+
+      // Bill History
+      document.getElementById('res-bill-history').innerHTML = flatBills.map(b => {
+        const isSelected = activeBill && b.id === activeBill.id;
+        const overdueDays = b.status === 'UNPAID' ? getDaysOverdue(b.dueDate) : 0;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl border transition ${isSelected ? 'bg-teal-50/70 border-teal-500' : 'bg-slate-50 border-slate-200'}">
+            <div>
+              <p class="font-semibold text-sm text-slate-800 flex items-center gap-2">
+                ${b.month}
+                ${isSelected ? '<span class="text-[10px] bg-teal-700 text-white px-2 py-0.5 rounded-full">Selected</span>' : ''}
+              </p>
+              <p class="text-xs text-slate-500">
+                ₹${b.amount} • ${b.status === 'PAID' ? 'Verified Paid' : b.status === 'PENDING_VERIFY' ? 'Provisional Receipt' : `Due ${b.dueDate || ''}${overdueDays > 0 ? ` (${overdueDays}d overdue)` : ''}`}
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${b.status !== 'UNPAID'
+                ? `<button onclick="openReceiptModal('${b.id}')" class="bg-teal-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Receipt</button>`
+                : `<button onclick="selectBillToPay('${b.id}')" class="${isSelected ? 'bg-slate-800 text-white' : 'bg-rose-600 text-white'} text-xs font-bold px-3 py-1.5 rounded-lg">${isSelected ? 'Paying Above' : 'Pay Now'}</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Notices
+      document.getElementById('res-notices-list').innerHTML = appState.notices.map(n => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex justify-between text-xs text-slate-400">
+            <span>${n.pinned ? '📌 Pinned' : 'Notice'}</span>
+            <span>${n.date}</span>
+          </div>
+          <p class="font-bold text-sm text-slate-900 mt-1">${n.title}</p>
+          <p class="text-xs text-slate-600 mt-1">${n.body}</p>
+        </div>
+      `).join('');
+
+      // Expenses
+      document.getElementById('res-expenses-list').innerHTML = appState.expenses.map(e => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div>
+            <p class="font-medium text-slate-800">${e.title}</p>
+            <p class="text-xs text-slate-400">${e.category} • ${e.date}</p>
+          </div>
+          <span class="font-bold text-rose-700">- ₹${Number(e.amount).toLocaleString('en-IN')}</span>
+        </div>
+      `).join('');
+
+      renderResidentComplaints();
+      renderDirectory();
+    }
+
+    function copyUpiId(upiId) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(upiId).then(() => {
+          alert('Copied UPI ID: ' + upiId + '\nPaste it in GPay, PhonePe, or Paytm to pay.');
+        }).catch(() => {
+          prompt('Copy Society UPI ID below:', upiId);
+        });
+      } else {
+        prompt('Copy Society UPI ID below:', upiId);
+      }
+    }
+
+    function renderResidentPaymentCard(bill, flat) {
+      const container = document.getElementById('res-active-bill-card');
+      if (!bill) {
+        container.innerHTML = '<p class="text-sm text-slate-500">No active maintenance bill generated yet.</p>';
+        return;
+      }
+
+      if (bill.status !== 'UNPAID') {
+        container.innerHTML = `
+          <div class="text-center py-3 space-y-3">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 text-2xl">✓</div>
+            <h3 class="text-base font-bold text-slate-900">Thank You, ${flat.name}!</h3>
+            <p class="text-xs text-slate-600">Payment for <strong>${bill.month} (₹${bill.amount})</strong> is recorded (${bill.status === 'PAID' ? 'Verified by Treasurer' : 'Sent to Treasurer for Verification'}).</p>
+            <button onclick="openReceiptModal('${bill.id}')" class="bg-teal-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm">
+              Open Receipt & Send to WhatsApp
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const upiNote = encodeURIComponent(`Sagar Residency Flat ${flat.flatNo} ${bill.month}`);
+      const upiQrData = `upi://pay?pa=${encodeURIComponent(appState.settings.upiId)}&pn=${encodeURIComponent(appState.settings.upiName)}&cu=INR&tn=${upiNote}`;
+      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiQrData)}`;
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase text-teal-700">Selected Bill to Pay</span>
+            <h3 class="text-base font-bold text-slate-900">${bill.month} — ₹${bill.amount}</h3>
+          </div>
+          <span class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg font-semibold">Flat ${flat.flatNo}</span>
+        </div>
+
+        <div class="flex flex-col items-center bg-slate-50 rounded-2xl p-4 border border-slate-200">
+          <img src="${qrImgUrl}" alt="Sagar Residency UPI QR" class="w-44 h-44 rounded-xl bg-white p-2 shadow-sm" />
+          <div class="flex items-center gap-2 mt-2.5">
+            <p class="text-xs font-semibold text-slate-700">UPI: ${appState.settings.upiId}</p>
+            <button type="button" onclick="copyUpiId('${appState.settings.upiId}')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+              Copy UPI
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1 text-center">Scan QR or copy UPI ID and pay <strong>₹${bill.amount}</strong> in GPay / PhonePe / Paytm</p>
+          <div class="flex flex-wrap justify-center gap-2 mt-3">
+            <a href="${upiQrData}" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+              Open UPI App
+            </a>
+            ${appState.settings.autopayUrl ? `
+              <a href="${appState.settings.autopayUrl}" target="_blank" class="bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">
+                Set Monthly Autopay
+              </a>
+            ` : ''}
+          </div>
+        </div>
+
+        <form onsubmit="confirmResidentPayment(event, '${bill.id}')" class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-2.5">
+          <p class="text-xs font-bold text-emerald-900">Completed ₹${bill.amount} payment for ${bill.month}? Tap below:</p>
+          <input id="pay-utr-input" type="text" placeholder="Optional: 12-digit UTR / Ref No (leave blank if skipped)"
+            class="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs" />
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-xl shadow-sm">
+            ✓ I Have Paid ₹${bill.amount} — Generate Receipt
+          </button>
+        </form>
+      `;
+    }
+
+    function confirmResidentPayment(e, billId) {
+      e.preventDefault();
+      const utr = document.getElementById('pay-utr-input').value.trim() || 'UPI-CONFIRMED';
+      const bill = appState.bills[billId];
+      if (!bill) return;
+
+      bill.status = 'PENDING_VERIFY';
+      bill.utr = utr;
+      bill.paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      bill.receiptNo = `SR-${bill.flatNo}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      saveState();
+      renderResidentAll();
+      openReceiptModal(billId);
+    }
+
+    function openReceiptModal(billId) {
+      const bill = appState.bills[billId];
+      const flat = appState.flats[bill.flatNo];
+      const statusText = bill.status === 'PAID' ? 'VERIFIED PAID' : 'PROVISIONAL RECEIPT (PENDING BANK CHECK)';
+
+      document.getElementById('receipt-details').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-500">Receipt No:</span><span class="font-bold">${bill.receiptNo}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Flat Number:</span><span class="font-bold">Flat ${flat.flatNo}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Resident Name:</span><span class="font-semibold">${flat.name}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Billing Month:</span><span class="font-semibold">${bill.month}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Amount Paid:</span><span class="font-bold text-emerald-700 text-base">₹${bill.amount}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Payment Ref:</span><span class="font-mono text-xs">${bill.utr}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Date:</span><span>${bill.paidDate}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Status:</span><span class="font-bold text-xs">${statusText}</span></div>
+      `;
+
+      const waMsg = encodeURIComponent(
+        `*SAGAR RESIDENCY - MAINTENANCE RECEIPT*\n` +
+        `H.No: 5-12-240/1, Mangapuram, Moula-Ali, Hyd-040\n\n` +
+        `Receipt No: ${bill.receiptNo}\n` +
+        `Flat No: ${flat.flatNo} (${flat.name})\n` +
+        `Month: ${bill.month}\n` +
+        `Amount: ₹${bill.amount}\n` +
+        `Ref/UTR: ${bill.utr}\n` +
+        `Date: ${bill.paidDate}\n` +
+        `Status: ${statusText}`
+      );
+      const waTarget = flat.phone ? `https://wa.me/91${flat.phone}?text=${waMsg}` : `https://wa.me/?text=${waMsg}`;
+      document.getElementById('receipt-whatsapp-btn').onclick = () => window.open(waTarget, '_blank');
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+
+    // ==================== COMPLAINTS & DIRECTORY ====================
+    function submitComplaint(e) {
+      e.preventDefault();
+      const cat = document.getElementById('comp-category').value;
+      const desc = document.getElementById('comp-desc').value.trim();
+      appState.complaints.unshift({
+        id: 'CMP-' + Date.now().toString().slice(-4),
+        flatNo: session.flatNo,
+        category: cat,
+        desc,
+        status: 'Open',
+        date: new Date().toLocaleDateString('en-IN')
+      });
+      document.getElementById('comp-desc').value = '';
+      saveState();
+      renderResidentComplaints();
+    }
+
+    function renderResidentComplaints() {
+      const list = appState.complaints.filter(c => c.flatNo === session.flatNo);
+      document.getElementById('res-complaints-list').innerHTML = list.length ? list.map(c => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center text-xs">
+          <div>
+            <p class="font-bold text-slate-800">${c.category} <span class="text-slate-400 font-normal">• ${c.date}</span></p>
+            <p class="text-slate-600 mt-0.5">${c.desc}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full font-bold ${c.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${c.status}</span>
+        </div>
+      `).join('') : '<p class="text-xs text-slate-400">No complaints or requests raised from your flat.</p>';
+    }
+
+    function renderDirectory() {
+      const q = (document.getElementById('dir-search')?.value || '').toLowerCase();
+      const flats = Object.values(appState.flats).filter(f =>
+        f.flatNo.includes(q) || f.name.toLowerCase().includes(q) || f.vehicle.toLowerCase().includes(q)
+      );
+      document.getElementById('res-directory-list').innerHTML = flats.map(f => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-slate-800">Flat ${f.flatNo} <span class="text-xs font-normal text-slate-500">(${f.type})</span></p>
+            <p class="text-xs text-slate-600">${f.name} • Vehicle: ${f.vehicle || '—'}</p>
+          </div>
+          ${f.phone ? `<a href="tel:${f.phone}" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg font-semibold text-teal-700">Call</a>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // ==================== ADMIN / COMMITTEE OPERATIONS ====================
+    function switchAdminTab(tabName) {
+      document.querySelectorAll('.adm-tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`adm-tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.adm-pill').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'adm-pill bg-teal-700 text-white text-xs font-semibold px-3.5 py-2 rounded-full whitespace-nowrap'
+          : 'adm-pill bg-white text-slate-700 border border-slate-200 text-xs font-semibold px-3.5 py-2 rounded-full whitespace-nowrap';
+      });
+    }
+
+    function renderAdminAll() {
+      document.getElementById('gen-due-date').value = getDefaultDueDateISO();
+      renderDefaultersQueue();
+      renderAdminBills();
+      renderAdminExpenses();
+      renderAdminNotices();
+      renderAdminComplaints();
+      renderAdminContacts();
+      renderAdminFlats();
+      loadSettingsForm();
+    }
+
+    function generateMonthlyBills(e) {
+      e.preventDefault();
+      const month = document.getElementById('gen-month').value.trim();
+      const amount = Number(document.getElementById('gen-amount').value);
+      const dueDate = document.getElementById('gen-due-date').value;
+      Object.keys(appState.flats).forEach(flatNo => {
+        const id = `${flatNo}_${month}`;
+        if (!appState.bills[id]) {
+          appState.bills[id] = {
+            id, flatNo, month, amount, dueDate, status: 'UNPAID', utr: '', paidDate: '', receiptNo: ''
+          };
+        }
+      });
+      saveState();
+      renderDefaultersQueue();
+      renderAdminBills();
+      alert(`Generated ${month} bills (₹${amount}, Due: ${dueDate}) for all 48 flats.`);
+    }
+
+    function getMatchingDefaulters() {
+      const mode = document.getElementById('defaulter-filter-mode')?.value || 'RULE_MATCH';
+      return Object.keys(appState.flats).sort()
+        .map(flatNo => getFlatDefaulterStats(flatNo))
+        .filter(st => {
+          if (st.unpaidCount === 0) return false;
+          if (mode === 'OVERDUE_DAYS') return st.isOverdueDays;
+          if (mode === 'CONSECUTIVE') return st.isConsecutiveMissed;
+          return st.isDefaulter;
+        });
+    }
+
+    function renderDefaultersQueue() {
+      const daysLimit = appState.settings.overdueDaysThreshold || 15;
+      const monthsLimit = appState.settings.missedMonthsThreshold || 2;
+      document.getElementById('defaulter-rule-desc').textContent =
+        `Rule: > ${daysLimit} days overdue OR ≥ ${monthsLimit} consecutive missed months.`;
+
+      const defaulters = getMatchingDefaulters();
+      const listEl = document.getElementById('adm-defaulters-list');
+      if (!defaulters.length) {
+        listEl.innerHTML = `<p class="text-xs text-emerald-800 py-2 font-medium">✓ No flats currently exceed the defaulter threshold.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = defaulters.map(st => `
+        <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900 text-xs">
+              Flat ${st.flatNo} — ${st.flat.name}
+              <span class="ml-1.5 px-2 py-0.5 rounded-full bg-rose-200 text-rose-950 text-[10px]">
+                ${st.unpaidCount} month(s) • ₹${st.totalDue}
+              </span>
+            </p>
+            <p class="text-[11px] text-rose-800">
+              ${st.maxDaysOverdue > 0 ? `Overdue by ${st.maxDaysOverdue} days` : 'Pending'} • Streak: ${st.maxConsecutive} missed month(s) (${st.unpaidBills.map(b => b.month).join(', ')})
+            </p>
+          </div>
+          <button onclick="sendDefaulterWhatsApp('${st.flatNo}')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg">
+            Push WA Reminder
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function sendDefaulterWhatsApp(flatNo) {
+      const st = getFlatDefaulterStats(flatNo);
+      const syncParam = getCloudUrl() ? `&sync=${encodeURIComponent(getCloudUrl())}` : '';
+      const appUrl = `${window.location.origin}${window.location.pathname}?flat=${flatNo}&pin=${st.flat.pin}${syncParam}`;
+      const monthsList = st.unpaidBills.map(b => `${b.month} (₹${b.amount})`).join(', ');
+      const msg = encodeURIComponent(
+        `*URGENT MAINTENANCE REMINDER — SAGAR RESIDENCY*\n` +
+        `Dear ${st.flat.name} (Flat ${flatNo}),\n` +
+        `Your maintenance payment of *₹${st.totalDue}* is overdue (${monthsList}).\n` +
+        `${st.maxDaysOverdue > 0 ? `Overdue Period: *${st.maxDaysOverdue} days*\n` : ''}` +
+        `Please pay via UPI immediately & download your receipt here:\n${appUrl}`
+      );
+      const url = st.flat.phone ? `https://wa.me/91${st.flat.phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(url, '_blank');
+    }
+
+    function pushInAppDefaulterNotice() {
+      const defaulters = getMatchingDefaulters();
+      if (!defaulters.length) return alert('No defaulters match the current threshold.');
+      const flatNumbers = defaulters.map(d => d.flatNo).join(', ');
+      if (!confirm(`Publish an official overdue reminder notice on the Noticeboard mentioning ${defaulters.length} overdue flats (${flatNumbers})?`)) return;
+
+      appState.notices.unshift({
+        id: 'NOT-' + Date.now().toString().slice(-4),
+        title: `Overdue Maintenance Reminder (${defaulters.length} Flats)`,
+        body: `Gentle reminder to clear pending maintenance dues immediately for Flat Nos: ${flatNumbers}. Please pay in the Pay & Receipts tab.`,
+        date: new Date().toLocaleDateString('en-IN'),
+        pinned: true
+      });
+      saveState();
+      renderAdminNotices();
+      alert('Overdue reminder notice pushed to all resident Home screens!');
+    }
+
+    function deleteMonthBillsPrompt() {
+      const months = [...new Set(Object.values(appState.bills).map(b => b.month))];
+      if (!months.length) return alert('No bills to delete.');
+      const target = prompt(`Type exact month name to remove its bills:\nAvailable: ${months.join(', ')}`);
+      if (!target || !months.includes(target.trim())) return;
+      Object.keys(appState.bills).forEach(id => {
+        if (appState.bills[id].month === target.trim()) delete appState.bills[id];
+      });
+      saveState();
+      renderDefaultersQueue();
+      renderAdminBills();
+      alert(`Removed all bills for ${target.trim()}.`);
+    }
+
+    function renderAdminBills() {
+      const filter = document.getElementById('adm-bill-filter').value;
+      const allBills = Object.values(appState.bills);
+      const paidCount = allBills.filter(b => b.status === 'PAID').length;
+      const verifyCount = allBills.filter(b => b.status === 'PENDING_VERIFY').length;
+      document.getElementById('adm-collection-summary').textContent =
+        `Verified Paid: ${paidCount} • Awaiting Verification: ${verifyCount} • Total Bills: ${allBills.length}`;
+
+      const filtered = allBills.filter(b => filter === 'ALL' ? true : b.status === filter);
+      document.getElementById('adm-bills-list').innerHTML = filtered.map(b => {
+        const flat = appState.flats[b.flatNo];
+        const overdue = b.status === 'UNPAID' ? getDaysOverdue(b.dueDate) : 0;
+        return `
+          <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-900">Flat ${b.flatNo} — ${flat.name} <span class="text-xs font-normal text-slate-500">(${b.month})</span></p>
+              <p class="text-xs text-slate-600">
+                ₹${b.amount} ${b.dueDate ? `• Due: ${b.dueDate}` : ''}
+                ${overdue > 0 ? `<span class="text-rose-600 font-bold">(${overdue}d overdue)</span>` : ''}
+                ${b.utr ? `• Ref: <span class="font-mono">${b.utr}</span> (${b.paidDate})` : ''}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${b.status === 'PENDING_VERIFY' ? `
+                <button onclick="adminVerifyBill('${b.id}')" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">✓ Approve</button>
+              ` : ''}
+              ${b.status === 'UNPAID' ? `
+                <button onclick="adminMarkPaid('${b.id}')" class="bg-slate-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg">Mark Paid</button>
+                <button onclick="sendWhatsAppReminder('${b.id}')" class="bg-amber-100 text-amber-900 text-xs font-semibold px-2.5 py-1.5 rounded-lg">Remind WA</button>
+              ` : ''}
+              ${b.status === 'PAID' ? `
+                <button onclick="openReceiptModal('${b.id}')" class="bg-emerald-50 text-emerald-800 text-xs font-bold px-2.5 py-1.5 rounded-lg">✓ Verified Receipt</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adminVerifyBill(billId) {
+      const b = appState.bills[billId];
+      b.status = 'PAID';
+      if (!b.receiptNo) b.receiptNo = `SR-${b.flatNo}-${Math.floor(1000 + Math.random() * 9000)}`;
+      saveState();
+      renderDefaultersQueue();
+      renderAdminBills();
+    }
+
+    function adminMarkPaid(billId) {
+      const b = appState.bills[billId];
+      b.status = 'PAID';
+      b.utr = 'CASH/BANK-DIRECT';
+      b.paidDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      b.receiptNo = `SR-${b.flatNo}-${Math.floor(1000 + Math.random() * 9000)}`;
+      saveState();
+      renderDefaultersQueue();
+      renderAdminBills();
+    }
+
+    function sendWhatsAppReminder(billId) {
+      const b = appState.bills[billId];
+      const flat = appState.flats[b.flatNo];
+      const syncParam = getCloudUrl() ? `&sync=${encodeURIComponent(getCloudUrl())}` : '';
+      const appUrl = `${window.location.origin}${window.location.pathname}?flat=${flat.flatNo}&pin=${flat.pin}${syncParam}`;
+      const msg = encodeURIComponent(
+        `Dear ${flat.name} (Flat ${flat.flatNo}),\n` +
+        `Gentle reminder: Sagar Residency maintenance of *₹${b.amount}* for *${b.month}* is pending.\n` +
+        `Pay via UPI & get instant receipt here: ${appUrl}`
+      );
+      const url = flat.phone ? `https://wa.me/91${flat.phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(url, '_blank');
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      appState.expenses.unshift({
+        id: 'EXP-' + Date.now().toString().slice(-4),
+        title: document.getElementById('exp-title').value.trim(),
+        amount: Number(document.getElementById('exp-amount').value),
+        category: document.getElementById('exp-category').value,
+        date: document.getElementById('exp-date').value
+      });
+      e.target.reset();
+      saveState();
+      renderAdminExpenses();
+    }
+
+    function renderAdminExpenses() {
+      document.getElementById('adm-expenses-list').innerHTML = appState.expenses.map((ex, idx) => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div>
+            <p class="font-semibold text-slate-800">${ex.title}</p>
+            <p class="text-xs text-slate-500">${ex.category} • ${ex.date}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-rose-700">₹${Number(ex.amount).toLocaleString('en-IN')}</span>
+            <button onclick="deleteExpense(${idx})" class="text-xs text-slate-400 hover:text-rose-600">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteExpense(idx) {
+      appState.expenses.splice(idx, 1);
+      saveState();
+      renderAdminExpenses();
+    }
+
+    function addNotice(e) {
+      e.preventDefault();
+      appState.notices.unshift({
+        id: 'NOT-' + Date.now().toString().slice(-4),
+        title: document.getElementById('not-title').value.trim(),
+        body: document.getElementById('not-body').value.trim(),
+        date: new Date().toLocaleDateString('en-IN'),
+        pinned: document.getElementById('not-pin').checked
+      });
+      e.target.reset();
+      saveState();
+      renderAdminNotices();
+      alert('Notice published to all 48 flats.');
+    }
+
+    function renderAdminNotices() {
+      document.getElementById('adm-notices-list').innerHTML = appState.notices.map((n, idx) => `
+        <div class="flex items-center justify-between text-xs bg-slate-50 p-2.5 rounded-lg">
+          <div>
+            <p class="font-bold text-slate-800">${n.title}</p>
+            <p class="text-slate-500">${n.date}</p>
+          </div>
+          <button onclick="deleteNotice(${idx})" class="text-rose-600 font-semibold px-2">Delete</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteNotice(idx) {
+      appState.notices.splice(idx, 1);
+      saveState();
+      renderAdminNotices();
+    }
+
+    function renderAdminComplaints() {
+      document.getElementById('adm-complaints-list').innerHTML = appState.complaints.length
+        ? appState.complaints.map((c, idx) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-800">Flat ${c.flatNo} • ${c.category}</p>
+              <p class="text-xs text-slate-600">${c.desc} (${c.date})</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${c.category === 'Request Society Notice' ? `
+                <button onclick="promoteComplaintToNotice(${idx})" class="bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-1.5 rounded-lg text-xs font-bold">Publish</button>
+              ` : ''}
+              <button onclick="toggleComplaintStatus(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${c.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-200 text-amber-900'}">
+                ${c.status}
+              </button>
+            </div>
+          </div>
+        `).join('')
+        : '<p class="text-xs text-slate-400">No complaints or notice requests reported.</p>';
+    }
+
+    function promoteComplaintToNotice(idx) {
+      const c = appState.complaints[idx];
+      document.getElementById('not-title').value = `Resident Notice (Flat ${c.flatNo})`;
+      document.getElementById('not-body').value = c.desc;
+      document.getElementById('not-title').focus();
+    }
+
+    function toggleComplaintStatus(idx) {
+      appState.complaints[idx].status = appState.complaints[idx].status === 'Open' ? 'Resolved' : 'Open';
+      saveState();
+      renderAdminComplaints();
+    }
+
+    // ==================== ADMIN CONTACTS CRUD ====================
+    function renderAdminContacts() {
+      const listEl = document.getElementById('adm-contacts-list');
+      if (!appState.contacts.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 py-2">No emergency contacts added yet.</p>';
+        return;
+      }
+      listEl.innerHTML = appState.contacts.map((c, idx) => `
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-800 text-xs">${c.role}</p>
+            <p class="text-xs text-slate-500">${c.name} • <span class="font-mono">${c.phone}</span></p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="openContactModal(${idx})" class="bg-slate-100 text-slate-800 text-xs font-semibold px-2.5 py-1 rounded-lg">Edit</button>
+            <button onclick="deleteContact(${idx})" class="bg-rose-50 text-rose-700 text-xs font-semibold px-2.5 py-1 rounded-lg">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openContactModal(idx = -1) {
+      document.getElementById('edit-contact-idx').value = idx;
+      if (idx >= 0 && appState.contacts[idx]) {
+        const c = appState.contacts[idx];
+        document.getElementById('contact-modal-title').textContent = 'Edit Emergency / Essential Contact';
+        document.getElementById('edit-contact-role').value = c.role;
+        document.getElementById('edit-contact-name').value = c.name;
+        document.getElementById('edit-contact-phone').value = c.phone;
+      } else {
+        document.getElementById('contact-modal-title').textContent = 'Add Emergency / Essential Contact';
+        document.getElementById('edit-contact-role').value = '';
+        document.getElementById('edit-contact-name').value = '';
+        document.getElementById('edit-contact-phone').value = '';
+      }
+      document.getElementById('contact-edit-modal').classList.remove('hidden');
+    }
+
+    function saveContactEdit(e) {
+      e.preventDefault();
+      const idx = Number(document.getElementById('edit-contact-idx').value);
+      const item = {
+        role: document.getElementById('edit-contact-role').value.trim(),
+        name: document.getElementById('edit-contact-name').value.trim(),
+        phone: document.getElementById('edit-contact-phone').value.trim()
+      };
+      if (idx >= 0) {
+        appState.contacts[idx] = item;
+      } else {
+        appState.contacts.push(item);
+      }
+      saveState();
+      renderAdminContacts();
+      renderContactsLists();
+      document.getElementById('contact-edit-modal').classList.add('hidden');
+    }
+
+    function deleteContact(idx) {
+      if (!confirm(`Delete contact "${appState.contacts[idx].role}"?`)) return;
+      appState.contacts.splice(idx, 1);
+      saveState();
+      renderAdminContacts();
+      renderContactsLists();
+    }
+
+    // ==================== ADMIN FLATS & SETTINGS ====================
+    function renderAdminFlats() {
+      const q = (document.getElementById('adm-flat-search')?.value || '').toLowerCase();
+      const list = Object.values(appState.flats).filter(f => f.flatNo.includes(q) || f.name.toLowerCase().includes(q));
+      document.getElementById('adm-flats-list').innerHTML = list.map(f => `
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-800">Flat ${f.flatNo} — ${f.name}</p>
+            <p class="text-xs text-slate-500">PIN: <span class="font-mono font-bold">${f.pin}</span> • ${f.phone || 'No phone'} • ${f.vehicle}</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="sendMagicLoginWA('${f.flatNo}')" class="bg-emerald-50 text-emerald-700 text-xs font-bold px-2.5 py-1.5 rounded-lg">WA Login</button>
+            <button onclick="openEditFlatModal('${f.flatNo}')" class="bg-slate-100 text-slate-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg">Edit</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function sendMagicLoginWA(flatNo) {
+      const f = appState.flats[flatNo];
+      const syncParam = getCloudUrl() ? `&sync=${encodeURIComponent(getCloudUrl())}` : '';
+      const link = `${window.location.origin}${window.location.pathname}?flat=${f.flatNo}&pin=${f.pin}${syncParam}`;
+      const text = encodeURIComponent(
+        `Welcome to *Sagar Residency App*!\n` +
+        `Flat: *${f.flatNo}* (${f.name}) | PIN: *${f.pin}*\n` +
+        `Tap for 1-click login: ${link}`
+      );
+      window.open(f.phone ? `https://wa.me/91${f.phone}?text=${text}` : `https://wa.me/?text=${text}`, '_blank');
+    }
+
+    function openEditFlatModal(flatNo) {
+      const f = appState.flats[flatNo];
+      document.getElementById('edit-flat-title').textContent = `Edit Flat ${flatNo}`;
+      document.getElementById('edit-flat-no').value = flatNo;
+      document.getElementById('edit-flat-name').value = f.name;
+      document.getElementById('edit-flat-type').value = f.type;
+      document.getElementById('edit-flat-pin').value = f.pin;
+      document.getElementById('edit-flat-phone').value = f.phone;
+      document.getElementById('edit-flat-vehicle').value = f.vehicle;
+      document.getElementById('flat-edit-modal').classList.remove('hidden');
+    }
+
+    function saveFlatEdit(e) {
+      e.preventDefault();
+      const flatNo = document.getElementById('edit-flat-no').value;
+      appState.flats[flatNo] = {
+        flatNo,
+        name: document.getElementById('edit-flat-name').value.trim(),
+        type: document.getElementById('edit-flat-type').value,
+        pin: document.getElementById('edit-flat-pin').value.trim(),
+        phone: document.getElementById('edit-flat-phone').value.trim(),
+        vehicle: document.getElementById('edit-flat-vehicle').value.trim()
+      };
+      saveState();
+      populateFlatDropdowns();
+      renderAdminFlats();
+      document.getElementById('flat-edit-modal').classList.add('hidden');
+    }
+
+    function loadSettingsForm() {
+      document.getElementById('set-upi-id').value = appState.settings.upiId;
+      document.getElementById('set-upi-name').value = appState.settings.upiName;
+      document.getElementById('set-default-amt').value = appState.settings.defaultAmount;
+      document.getElementById('set-admin-pass').value = appState.settings.adminPass;
+      document.getElementById('set-overdue-days').value = appState.settings.overdueDaysThreshold || 15;
+      document.getElementById('set-missed-months').value = appState.settings.missedMonthsThreshold || 2;
+      document.getElementById('set-autopay-url').value = appState.settings.autopayUrl || '';
+      document.getElementById('set-cloud-url').value = getCloudUrl() || '';
+    }
+
+    async function saveSocietySettings(e) {
+      e.preventDefault();
+      appState.settings.upiId = document.getElementById('set-upi-id').value.trim();
+      appState.settings.upiName = document.getElementById('set-upi-name').value.trim();
+      appState.settings.defaultAmount = Number(document.getElementById('set-default-amt').value);
+      appState.settings.adminPass = document.getElementById('set-admin-pass').value.trim();
+      appState.settings.overdueDaysThreshold = Number(document.getElementById('set-overdue-days').value);
+      appState.settings.missedMonthsThreshold = Number(document.getElementById('set-missed-months').value);
+      appState.settings.autopayUrl = document.getElementById('set-autopay-url').value.trim();
+      appState.settings.cloudUrl = document.getElementById('set-cloud-url').value.trim();
+      updateCloudUI();
+      renderDefaultersQueue();
+      await saveState();
+      alert('Society settings saved' + (getCloudUrl() ? ' & synced to Google Sheet!' : '!'));
+    }
+
+    function exportCSV() {
+      const rows = [['Type', 'Flat/Category', 'Title/Month', 'Amount', 'Status/Date', 'UTR']];
+      Object.values(appState.bills).forEach(b => rows.push(['Maintenance', b.flatNo, b.month, b.amount, b.status, b.utr]));
+      appState.expenses.forEach(e => rows.push(['Expense', e.category, e.title, -e.amount, e.date, '']));
+      const csv = rows.map(r => r.join(',')).join('\n');
+      downloadFile(csv, 'Sagar_Residency_Ledger.csv', 'text/csv');
+    }
+
+    function exportBackupJSON() {
+      downloadFile(JSON.stringify(appState, null, 2), 'Sagar_Residency_Backup.json', 'application/json');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          if (!imported.flats || !imported.settings) {
+            return alert('Invalid backup file. Please select a valid Sagar_Residency_Backup.json file.');
+          }
+          if (!confirm('Restore data from this backup? Current data will be replaced.')) return;
+          appState = imported;
+          saveState();
+          updateCloudUI();
+          populateFlatDropdowns();
+          renderContactsLists();
+          renderActiveView();
+          alert('Backup restored successfully!');
+        } catch (err) {
+          alert('Error reading JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function downloadFile(content, filename, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = filename;
+      a.click();
+    }
+
+    init();
+  </script>
+</body>
+</html>
