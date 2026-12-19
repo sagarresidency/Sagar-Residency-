@@ -320,7 +320,7 @@
                 <option value="UNPAID">Unpaid / Due</option>
                 <option value="PAID">Verified Paid</option>
               </select>
-              <button onclick="deleteMonthBillsPrompt()" class="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
+              <button onclick="openDeleteMonthModal()" class="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg">
                 Delete Month
               </button>
             </div>
@@ -462,6 +462,9 @@
               ⬆ Import JSON Backup
               <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
             </label>
+            <button type="button" onclick="resetAppToFresh()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
+              🗑 Reset All Data (Fresh ₹800)
+            </button>
           </div>
         </div>
 
@@ -597,7 +600,7 @@
   <script>
     // ==================== OPTIONAL HARDCODED CLOUD URL ====================
     const DEFAULT_CLOUD_URL = "";
-    const STORAGE_KEY = 'sagar_residency_v2';
+    const STORAGE_KEY = 'sagar_residency_v3';
 
     // Pre-populated 48 owner names from Sagar Residency directory board
     const SAGAR_DIRECTORY_NAMES = {
@@ -1458,18 +1461,38 @@
       alert('Overdue reminder notice pushed to all resident Home screens!');
     }
 
-    function deleteMonthBillsPrompt() {
+    function openDeleteMonthModal() {
       const months = [...new Set(Object.values(appState.bills).map(b => b.month))];
       if (!months.length) return alert('No bills to delete.');
-      const target = prompt(`Type exact month name to remove its bills:\nAvailable: ${months.join(', ')}`);
-      if (!target || !months.includes(target.trim())) return;
+      const sel = document.getElementById('delete-month-select');
+      sel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('delete-month-modal').classList.remove('hidden');
+    }
+
+    function confirmDeleteMonth() {
+      const target = document.getElementById('delete-month-select').value;
+      if (!target) return;
       Object.keys(appState.bills).forEach(id => {
-        if (appState.bills[id].month === target.trim()) delete appState.bills[id];
+        if (appState.bills[id].month === target) delete appState.bills[id];
       });
+      document.getElementById('delete-month-modal').classList.add('hidden');
       saveState();
       renderDefaultersQueue();
       renderAdminBills();
-      alert(`Removed all bills for ${target.trim()}.`);
+      alert(`Removed all bills for ${target}.`);
+    }
+
+    function resetAppToFresh() {
+      if (!confirm('Reset ALL data to fresh defaults (₹800 maintenance, zero test payments)? This will overwrite current local data.')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('sagar_residency_v2');
+      localStorage.removeItem('sagar_residency_v1');
+      appState = createDefaultState();
+      saveState();
+      populateFlatDropdowns();
+      renderContactsLists();
+      renderActiveView();
+      alert('App reset! All 48 flats are now fresh at ₹800.');
     }
 
     function renderAdminBills() {
@@ -1860,5 +1883,18 @@
 
     init();
   </script>
+  <!-- DELETE MONTH MODAL (ANDROID PWA SAFE) -->
+  <div id="delete-month-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">Delete Monthly Bills</h3>
+      <p class="text-xs text-slate-600">Select the billing month you want to remove from all 48 flats:</p>
+      <select id="delete-month-select" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="document.getElementById('delete-month-modal').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+        <button type="button" onclick="confirmDeleteMonth()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Delete Month</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
