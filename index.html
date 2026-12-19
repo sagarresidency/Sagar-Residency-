@@ -2,15 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sagar Residency" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/609/609803.png" />
   <title>Sagar Residency — Apartment Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
     .tab-active { color: #0f766e; border-top: 2px solid #0f766e; font-weight: 600; }
+    header { padding-top: env(safe-area-inset-top); }
+    #resident-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
     @media print {
       body * { visibility: hidden; }
       #printable-receipt, #printable-receipt * { visibility: visible; }
@@ -26,7 +32,7 @@
     }
   </script>
 </head>
-<body class="text-slate-800 pb-24">
+<body class="text-slate-800" style="padding-bottom: calc(6rem + env(safe-area-inset-bottom));">
 
   <!-- TOP HEADER -->
   <header class="bg-teal-700 text-white sticky top-0 z-30 shadow-md">
@@ -53,7 +59,7 @@
     </div>
     <!-- Cloud Sync Status Bar -->
     <div id="cloud-status-bar" class="hidden bg-teal-900/90 text-teal-100 text-[11px] px-4 py-1 text-center">
-      Connected to Live Cloud Sheet • Auto-Sync Active
+      Connected to Live Firebase Cloud • Real-Time Sync Active
     </div>
   </header>
 
@@ -435,8 +441,8 @@
               <input id="set-autopay-url" type="url" placeholder="https://rzp.io/i/your-society-autopay-link" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Google Apps Script Web App URL (Live 48-Flat Sync)</label>
-              <input id="set-cloud-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Firebase Realtime Database URL (Live 48-Flat Sync)</label>
+              <input id="set-cloud-url" type="url" placeholder="https://sagar-residency-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
             </div>
             <div class="sm:col-span-2 flex flex-wrap gap-2 pt-1">
               <button type="submit" class="bg-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Save & Sync Settings</button>
@@ -599,7 +605,7 @@
 
   <script>
     // ==================== OPTIONAL HARDCODED CLOUD URL ====================
-    const DEFAULT_CLOUD_URL = "";
+    const DEFAULT_CLOUD_URL = "https://sagar-residency-default-rtdb.asia-southeast1.firebasedatabase.app";
     const STORAGE_KEY = 'sagar_residency_v3';
 
     // Pre-populated 48 owner names from Sagar Residency directory board
@@ -759,16 +765,32 @@
       document.getElementById('cloud-status-bar').classList.toggle('hidden', !hasCloud);
     }
 
+    function isFirebaseUrl(url) {
+      return url && (url.includes('firebaseio.com') || url.includes('firebasedatabase.app'));
+    }
+
+    function getFirebaseEndpoint(url) {
+      return url.replace(/\/+$/, '') + '/appState.json';
+    }
+
     async function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       const url = getCloudUrl();
       if (!url) return;
       try {
-        await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'saveState', state: appState })
-        });
+        if (isFirebaseUrl(url)) {
+          await fetch(getFirebaseEndpoint(url), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(appState)
+          });
+        } else {
+          await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'saveState', state: appState })
+          });
+        }
       } catch (e) {
         console.warn('Cloud push warning:', e);
       }
@@ -777,11 +799,14 @@
     async function syncFromCloud(showAlert = false) {
       const url = getCloudUrl();
       if (!url) {
-        if (showAlert) alert('Please enter your Google Apps Script Web App URL in Settings first.');
+        if (showAlert) alert('Please enter your Firebase Database URL in Settings first.');
         return;
       }
       try {
-        const res = await fetch(`${url}?action=getState&t=${Date.now()}`);
+        const fetchUrl = isFirebaseUrl(url)
+          ? `${getFirebaseEndpoint(url)}?t=${Date.now()}`
+          : `${url}?action=getState&t=${Date.now()}`;
+        const res = await fetch(fetchUrl);
         const data = await res.json();
         if (data && data.flats && data.settings) {
           if (!data.settings.cloudUrl) data.settings.cloudUrl = url;
@@ -790,12 +815,12 @@
           populateFlatDropdowns();
           renderContactsLists();
           if (session) renderActiveView();
-          if (showAlert) alert('Synced latest data from Google Sheets!');
+          if (showAlert) alert('Synced latest live data from Firebase!');
         } else if (showAlert) {
-          alert('Connected to Google Sheet, but no saved data found yet. Click "Save & Sync Settings" to push initial data.');
+          alert('Connected to Firebase! No saved data found yet — tap "Save & Sync Settings" once to push your initial 48-flat data.');
         }
       } catch (err) {
-        if (showAlert) alert('Could not reach Google Sheet URL. Check that Web App access is set to "Anyone".');
+        if (showAlert) alert('Could not reach Firebase Database URL. Check your internet connection or test mode rules.');
       }
     }
 
@@ -1832,7 +1857,7 @@
       alert(
         'Society settings saved' +
         (updatedUnpaidCount > 0 ? ` (${updatedUnpaidCount} unpaid ${currentMonth} bills updated to ₹${appState.settings.defaultAmount})` : '') +
-        (getCloudUrl() ? ' & synced to Google Sheet!' : '!')
+        (getCloudUrl() ? ' & synced to Firebase Cloud!' : '!')
       );
     }
 
