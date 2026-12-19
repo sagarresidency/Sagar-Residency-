@@ -57,10 +57,7 @@
         </div>
       </div>
     </div>
-    <!-- Cloud Sync Status Bar -->
-    <div id="cloud-status-bar" class="hidden bg-teal-900/90 text-teal-100 text-[11px] px-4 py-1 text-center">
-      Connected to Live Firebase Cloud • Real-Time Sync Active
-    </div>
+    <!-- Cloud Sync Status Bar removed for cleaner UI -->
   </header>
 
   <!-- MAIN CONTAINER -->
@@ -165,29 +162,45 @@
           </div>
         </div>
 
-        <!-- Society Fund Snapshot -->
+        <!-- Society Fund Snapshot (Incomes, Expenses, Bank Balance, Petty Cash) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
           <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Society Fund Transparency</h3>
-          <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
             <div class="bg-emerald-50 rounded-xl p-3">
-              <p class="text-[11px] text-emerald-700 font-medium">Collected</p>
+              <p class="text-[11px] text-emerald-700 font-medium">Total Income</p>
               <p id="res-fund-in" class="text-sm font-bold text-emerald-900 mt-0.5">₹0</p>
             </div>
             <div class="bg-rose-50 rounded-xl p-3">
-              <p class="text-[11px] text-rose-700 font-medium">Expenses</p>
+              <p class="text-[11px] text-rose-700 font-medium">Total Expenses</p>
               <p id="res-fund-out" class="text-sm font-bold text-rose-900 mt-0.5">₹0</p>
             </div>
-            <div class="bg-slate-100 rounded-xl p-3">
-              <p class="text-[11px] text-slate-600 font-medium">Net Balance</p>
-              <p id="res-fund-bal" class="text-sm font-bold text-slate-900 mt-0.5">₹0</p>
+            <div class="bg-sky-50 rounded-xl p-3">
+              <p class="text-[11px] text-sky-700 font-medium">Bank Balance</p>
+              <p id="res-fund-bank" class="text-sm font-bold text-sky-900 mt-0.5">₹0</p>
+            </div>
+            <div class="bg-amber-50 rounded-xl p-3">
+              <p class="text-[11px] text-amber-800 font-medium">Petty Cash</p>
+              <p id="res-fund-petty" class="text-sm font-bold text-amber-950 mt-0.5">₹0</p>
             </div>
           </div>
+          <p class="text-[10px] text-slate-400 mt-2 text-right">Net Available: <strong id="res-fund-bal" class="text-slate-600">₹0</strong></p>
         </div>
 
         <!-- Emergency & Essential Contacts on Resident Home -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
           <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Emergency & Essential Numbers</h3>
           <div id="res-home-contacts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm"></div>
+        </div>
+
+        <!-- Resident Privacy: Change My PIN -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase text-slate-700">🔒 Account Privacy</h3>
+            <p class="text-[11px] text-slate-500">Change your 4-digit Flat Login PIN anytime.</p>
+          </div>
+          <button onclick="openChangePinModal()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap">
+            Change My PIN
+          </button>
         </div>
       </div>
 
@@ -337,6 +350,48 @@
 
       <!-- ADMIN TAB 2: EXPENSES -->
       <div id="adm-tab-expenses" class="adm-tab-content hidden space-y-4">
+        <!-- Admin Full Fund Summary: Income, Bank Balance & Petty Cash -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">Society Accounts (Full Admin Control)</h3>
+            <button onclick="sendMonthlyReportModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">
+              📤 Send Monthly Report
+            </button>
+          </div>
+          <form onsubmit="saveTreasuryBalances(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Opening / Bank Balance (₹)</label>
+              <input id="adm-bank-bal" type="number" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase">Petty Cash in Hand (₹)</label>
+              <input id="adm-petty-cash" type="number" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full bg-teal-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl">Update Balances</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Recurring Expenses Manager -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">🔁 Recurring Monthly Expenses</h3>
+              <p class="text-[11px] text-slate-500">Save fixed bills (Watchman, Current, Housekeeping) and post them in 1 tap every month.</p>
+            </div>
+            <button onclick="postAllRecurringExpenses()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">
+              + Post All This Month
+            </button>
+          </div>
+          <form onsubmit="addRecurringExpense(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm">
+            <input id="rec-title" type="text" required placeholder="e.g. Watchman Salary" class="rounded-xl border border-slate-300 px-3 py-2 sm:col-span-2" />
+            <input id="rec-amount" type="number" required placeholder="Amount ₹" class="rounded-xl border border-slate-300 px-3 py-2" />
+            <button type="submit" class="bg-slate-800 text-white text-xs font-bold py-2 px-3 rounded-xl">Save Template</button>
+          </form>
+          <div id="adm-recurring-list" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
           <h3 class="text-sm font-bold text-slate-800 mb-3">Record Society Expense</h3>
           <form onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -762,7 +817,7 @@
     function updateCloudUI() {
       const hasCloud = Boolean(getCloudUrl());
       document.getElementById('sync-btn').classList.toggle('hidden', !hasCloud);
-      document.getElementById('cloud-status-bar').classList.toggle('hidden', !hasCloud);
+      const bar = document.getElementById('cloud-status-bar'); if (bar) bar.classList.add('hidden');
     }
 
     function isFirebaseUrl(url) {
@@ -1121,14 +1176,21 @@
         }
       }
 
-      // Society Fund Totals
-      const totalCollected = Object.values(appState.bills)
+      // Society Fund Totals (whole numbers for residents)
+      const totalCollected = Math.round(Object.values(appState.bills)
         .filter(b => b.status === 'PAID')
-        .reduce((sum, b) => sum + Number(b.amount), 0);
-      const totalExpense = appState.expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+        .reduce((sum, b) => sum + Number(b.amount), 0));
+      const totalExpense = Math.round(appState.expenses.reduce((sum, e) => sum + Number(e.amount), 0));
+      const bankBal = Math.round(Number(appState.settings.bankBalance || 0));
+      const pettyCash = Math.round(Number(appState.settings.pettyCash || 0));
+      const netBal = Math.round(totalCollected - totalExpense);
       document.getElementById('res-fund-in').textContent = `₹${totalCollected.toLocaleString('en-IN')}`;
       document.getElementById('res-fund-out').textContent = `₹${totalExpense.toLocaleString('en-IN')}`;
-      document.getElementById('res-fund-bal').textContent = `₹${(totalCollected - totalExpense).toLocaleString('en-IN')}`;
+      const resBankEl = document.getElementById('res-fund-bank');
+      const resPettyEl = document.getElementById('res-fund-petty');
+      if (resBankEl) resBankEl.textContent = `₹${bankBal.toLocaleString('en-IN')}`;
+      if (resPettyEl) resPettyEl.textContent = `₹${pettyCash.toLocaleString('en-IN')}`;
+      document.getElementById('res-fund-bal').textContent = `₹${netBal.toLocaleString('en-IN')}`;
 
       renderContactsLists();
       renderResidentPaymentCard(activeBill, flat);
@@ -1316,10 +1378,17 @@
     }
 
     // ==================== COMPLAINTS & DIRECTORY ====================
-    function submitComplaint(e) {
+    async function submitComplaint(e) {
       e.preventDefault();
+      const descEl = document.getElementById('comp-desc');
       const cat = document.getElementById('comp-category').value;
-      const desc = document.getElementById('comp-desc').value.trim();
+      const desc = descEl.value.trim();
+      if (!desc) {
+        alert('Please enter a short description before submitting.');
+        descEl.focus();
+        return;
+      }
+      if (!Array.isArray(appState.complaints)) appState.complaints = [];
       appState.complaints.unshift({
         id: 'CMP-' + Date.now().toString().slice(-4),
         flatNo: session.flatNo,
@@ -1328,9 +1397,10 @@
         status: 'Open',
         date: new Date().toLocaleDateString('en-IN')
       });
-      document.getElementById('comp-desc').value = '';
-      saveState();
+      descEl.value = '';
+      await saveState();
       renderResidentComplaints();
+      alert('Your request has been submitted to the Committee!');
     }
 
     function renderResidentComplaints() {
@@ -1381,6 +1451,11 @@
       renderDefaultersQueue();
       renderAdminBills();
       renderAdminExpenses();
+      renderRecurringExpenses();
+      const admBankEl = document.getElementById('adm-bank-bal');
+      const admPettyEl = document.getElementById('adm-petty-cash');
+      if (admBankEl) admBankEl.value = appState.settings.bankBalance || 0;
+      if (admPettyEl) admPettyEl.value = appState.settings.pettyCash || 0;
       renderAdminNotices();
       renderAdminComplaints();
       renderAdminContacts();
@@ -1906,6 +1981,158 @@
       a.click();
     }
 
+    // ==================== RESIDENT CHANGE OWN PIN ====================
+    function openChangePinModal() {
+      document.getElementById('change-pin-flat-label').textContent = `Flat ${session.flatNo} — ${appState.flats[session.flatNo].name}`;
+      document.getElementById('pin-current').value = '';
+      document.getElementById('pin-new').value = '';
+      document.getElementById('pin-confirm').value = '';
+      document.getElementById('change-pin-modal').classList.remove('hidden');
+    }
+
+    async function saveResidentOwnPin(e) {
+      e.preventDefault();
+      const flat = appState.flats[session.flatNo];
+      const cur = document.getElementById('pin-current').value.trim();
+      const nw = document.getElementById('pin-new').value.trim();
+      const cf = document.getElementById('pin-confirm').value.trim();
+      if (cur !== flat.pin) return alert('Current PIN is incorrect.');
+      if (nw !== cf) return alert('New PIN and Confirm PIN do not match.');
+      if (!/^\d{4}$/.test(nw)) return alert('PIN must be exactly 4 digits.');
+      flat.pin = nw;
+      await saveState();
+      document.getElementById('change-pin-modal').classList.add('hidden');
+      alert('Your Flat PIN has been updated for privacy!');
+    }
+
+    // ==================== BANK BALANCE, PETTY CASH & RECURRING EXPENSES ====================
+    function saveTreasuryBalances(e) {
+      e.preventDefault();
+      appState.settings.bankBalance = Number(document.getElementById('adm-bank-bal').value || 0);
+      appState.settings.pettyCash = Number(document.getElementById('adm-petty-cash').value || 0);
+      saveState();
+      alert('Bank Balance and Petty Cash updated & synced!');
+    }
+
+    function addRecurringExpense(e) {
+      e.preventDefault();
+      if (!Array.isArray(appState.recurringExpenses)) appState.recurringExpenses = [];
+      appState.recurringExpenses.push({
+        id: 'REC-' + Date.now().toString().slice(-4),
+        title: document.getElementById('rec-title').value.trim(),
+        amount: Number(document.getElementById('rec-amount').value),
+        category: 'Staff & Security'
+      });
+      e.target.reset();
+      saveState();
+      renderRecurringExpenses();
+    }
+
+    function renderRecurringExpenses() {
+      const listEl = document.getElementById('adm-recurring-list');
+      if (!listEl) return;
+      if (!Array.isArray(appState.recurringExpenses)) {
+        appState.recurringExpenses = [
+          { id: 'REC-1', title: 'Watchman Salary', amount: 12000, category: 'Staff & Security' },
+          { id: 'REC-2', title: 'Common Current Bill', amount: 4500, category: 'Electricity & Water' }
+        ];
+      }
+      listEl.innerHTML = appState.recurringExpenses.map((r, idx) => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-slate-800">${r.title}</p>
+            <p class="text-[11px] text-slate-500">₹${Number(r.amount).toLocaleString('en-IN')} / month</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="postSingleRecurring(${idx})" class="bg-teal-50 text-teal-700 font-bold px-2.5 py-1 rounded-lg">+ Post</button>
+            <button onclick="deleteRecurring(${idx})" class="text-rose-600 font-bold px-2">✕</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400 py-1">No recurring templates saved.</p>';
+    }
+
+    function postSingleRecurring(idx) {
+      const r = appState.recurringExpenses[idx];
+      appState.expenses.unshift({
+        id: 'EXP-' + Date.now().toString().slice(-4),
+        title: `${r.title} (${getCurrentMonthLabel()})`,
+        amount: Number(r.amount),
+        category: r.category || 'Housekeeping & Misc',
+        date: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      renderAdminExpenses();
+      alert(`Posted "${r.title}" (₹${r.amount}) to Expenses.`);
+    }
+
+    function postAllRecurringExpenses() {
+      if (!appState.recurringExpenses || !appState.recurringExpenses.length) return alert('Add recurring templates first.');
+      if (!confirm(`Post all ${appState.recurringExpenses.length} recurring expenses for ${getCurrentMonthLabel()}?`)) return;
+      const month = getCurrentMonthLabel();
+      const today = new Date().toISOString().slice(0, 10);
+      appState.recurringExpenses.forEach((r, i) => {
+        appState.expenses.unshift({
+          id: 'EXP-' + (Date.now() + i).toString().slice(-5),
+          title: `${r.title} (${month})`,
+          amount: Number(r.amount),
+          category: r.category || 'Housekeeping & Misc',
+          date: today
+        });
+      });
+      saveState();
+      renderAdminExpenses();
+      alert(`All ${appState.recurringExpenses.length} recurring expenses posted for ${month}!`);
+    }
+
+    function deleteRecurring(idx) {
+      appState.recurringExpenses.splice(idx, 1);
+      saveState();
+      renderRecurringExpenses();
+    }
+
+    // ==================== MONTHLY TRANSPARENCY REPORT (WHATSAPP + IN-APP) ====================
+    function sendMonthlyReportModal() {
+      const month = getCurrentMonthLabel();
+      const totalIn = Math.round(Object.values(appState.bills).filter(b => b.status === 'PAID').reduce((s, b) => s + Number(b.amount), 0));
+      const totalOut = Math.round(appState.expenses.reduce((s, e) => s + Number(e.amount), 0));
+      const bank = Math.round(Number(appState.settings.bankBalance || 0));
+      const petty = Math.round(Number(appState.settings.pettyCash || 0));
+      const paidFlats = Object.values(appState.bills).filter(b => b.month === month && b.status === 'PAID').length;
+
+      const reportText =
+        `*SAGAR RESIDENCY — MONTHLY FINANCIAL REPORT*
+` +
+        `Month: *${month}*
+
+` +
+        `• Flats Paid (${month}): ${paidFlats} / 48
+` +
+        `• Total Income Collected: ₹${totalIn.toLocaleString('en-IN')}
+` +
+        `• Total Expenses: ₹${totalOut.toLocaleString('en-IN')}
+` +
+        `• Bank Balance: ₹${bank.toLocaleString('en-IN')}
+` +
+        `• Petty Cash in Hand: ₹${petty.toLocaleString('en-IN')}
+
+` +
+        `Thank you for your cooperation!
+— Treasurer, Sagar Residency`;
+
+      if (confirm(`Publish this ${month} Transparency Report to the Society Noticeboard AND open WhatsApp to share it?`)) {
+        appState.notices.unshift({
+          id: 'NOT-' + Date.now().toString().slice(-4),
+          title: `Monthly Financial Report — ${month}`,
+          body: `Paid: ${paidFlats}/48 | Income: ₹${totalIn.toLocaleString('en-IN')} | Expenses: ₹${totalOut.toLocaleString('en-IN')} | Bank: ₹${bank.toLocaleString('en-IN')} | Petty Cash: ₹${petty.toLocaleString('en-IN')}`,
+          date: new Date().toLocaleDateString('en-IN'),
+          pinned: true
+        });
+        saveState();
+        renderAdminNotices();
+        window.open(`https://wa.me/?text=${encodeURIComponent(reportText)}`, '_blank');
+      }
+    }
+
     init();
   </script>
   <!-- DELETE MONTH MODAL (ANDROID PWA SAFE) -->
@@ -1918,6 +2145,32 @@
         <button type="button" onclick="document.getElementById('delete-month-modal').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
         <button type="button" onclick="confirmDeleteMonth()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Delete Month</button>
       </div>
+    </div>
+  </div>
+
+  <!-- CHANGE MY PIN MODAL (RESIDENT PRIVACY) -->
+  <div id="change-pin-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">Change My 4-Digit Flat PIN</h3>
+      <p id="change-pin-flat-label" class="text-xs text-slate-500"></p>
+      <form onsubmit="saveResidentOwnPin(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500">Current PIN</label>
+          <input id="pin-current" type="password" inputmode="numeric" maxlength="4" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 tracking-widest" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500">New 4-Digit PIN</label>
+          <input id="pin-new" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 tracking-widest" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500">Confirm New PIN</label>
+          <input id="pin-confirm" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 tracking-widest" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="document.getElementById('change-pin-modal').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600">Cancel</button>
+          <button type="submit" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Update PIN</button>
+        </div>
+      </form>
     </div>
   </div>
 
