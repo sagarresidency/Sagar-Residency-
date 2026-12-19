@@ -275,7 +275,7 @@
           <h3 class="text-sm font-bold text-slate-800 mb-2">Generate Monthly Maintenance (All 48 Flats)</h3>
           <form onsubmit="generateMonthlyBills(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <input id="gen-month" type="text" placeholder="e.g. January 2027" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="gen-amount" type="number" placeholder="Amount ₹ (e.g. 2500)" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="gen-amount" type="number" placeholder="Amount ₹ (e.g. 800)" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             <input id="gen-due-date" type="date" required title="Due Date" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             <button type="submit" class="bg-teal-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl">
               Generate 48 Bills
@@ -690,7 +690,7 @@
           id: `${flatNo}_${currentMonth}`,
           flatNo,
           month: currentMonth,
-          amount: 2500,
+          amount: 800,
           dueDate: defaultDue,
           status: 'UNPAID',
           utr: '',
@@ -703,7 +703,7 @@
         settings: {
           upiId: 'sagarresidency@sbi',
           upiName: 'Sagar Residency Association',
-          defaultAmount: 2500,
+          defaultAmount: 800,
           adminPass: 'ADMIN2026',
           overdueDaysThreshold: 15,
           missedMonthsThreshold: 2,
@@ -1348,6 +1348,8 @@
 
     function renderAdminAll() {
       document.getElementById('gen-due-date').value = getDefaultDueDateISO();
+      const genAmtEl = document.getElementById('gen-amount');
+      if (genAmtEl) genAmtEl.value = appState.settings.defaultAmount || 800;
       renderDefaultersQueue();
       renderAdminBills();
       renderAdminExpenses();
@@ -1790,10 +1792,25 @@
       appState.settings.missedMonthsThreshold = Number(document.getElementById('set-missed-months').value);
       appState.settings.autopayUrl = document.getElementById('set-autopay-url').value.trim();
       appState.settings.cloudUrl = document.getElementById('set-cloud-url').value.trim();
+      const currentMonth = getCurrentMonthLabel();
+      let updatedUnpaidCount = 0;
+      Object.values(appState.bills).forEach(b => {
+        if (b.status === 'UNPAID' && b.month === currentMonth) {
+          b.amount = appState.settings.defaultAmount;
+          updatedUnpaidCount++;
+        }
+      });
+      const genAmtInput = document.getElementById('gen-amount');
+      if (genAmtInput) genAmtInput.value = appState.settings.defaultAmount;
       updateCloudUI();
       renderDefaultersQueue();
+      renderAdminBills();
       await saveState();
-      alert('Society settings saved' + (getCloudUrl() ? ' & synced to Google Sheet!' : '!'));
+      alert(
+        'Society settings saved' +
+        (updatedUnpaidCount > 0 ? ` (${updatedUnpaidCount} unpaid ${currentMonth} bills updated to ₹${appState.settings.defaultAmount})` : '') +
+        (getCloudUrl() ? ' & synced to Google Sheet!' : '!')
+      );
     }
 
     function exportCSV() {
