@@ -800,7 +800,23 @@
       };
     }
 
-    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || createDefaultState();
+    function normalizeAppState(state) {
+      if (!state || typeof state !== 'object') return createDefaultState();
+      if (!state.settings) state.settings = {};
+      if (!state.flats) state.flats = generate48Flats();
+      if (!state.bills) state.bills = {};
+      if (!Array.isArray(state.expenses)) state.expenses = state.expenses ? Object.values(state.expenses) : [];
+      if (!Array.isArray(state.notices)) state.notices = state.notices ? Object.values(state.notices) : [];
+      if (!Array.isArray(state.complaints)) state.complaints = state.complaints ? Object.values(state.complaints) : [];
+      if (!Array.isArray(state.contacts)) state.contacts = state.contacts ? Object.values(state.contacts) : [];
+      if (!Array.isArray(state.recurringExpenses)) state.recurringExpenses = state.recurringExpenses ? Object.values(state.recurringExpenses) : [
+        { id: 'REC-1', title: 'Watchman Salary', amount: 12000, category: 'Staff & Security' },
+        { id: 'REC-2', title: 'Common Current Bill', amount: 4500, category: 'Electricity & Water' }
+      ];
+      return state;
+    }
+
+    let appState = normalizeAppState(JSON.parse(localStorage.getItem(STORAGE_KEY)) || createDefaultState());
     if (!appState.settings.cloudUrl && DEFAULT_CLOUD_URL) appState.settings.cloudUrl = DEFAULT_CLOUD_URL;
     if (!appState.settings.overdueDaysThreshold) appState.settings.overdueDaysThreshold = 15;
     if (!appState.settings.missedMonthsThreshold) appState.settings.missedMonthsThreshold = 2;
@@ -865,7 +881,7 @@
         const data = await res.json();
         if (data && data.flats && data.settings) {
           if (!data.settings.cloudUrl) data.settings.cloudUrl = url;
-          appState = data;
+          appState = normalizeAppState(data);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           populateFlatDropdowns();
           renderContactsLists();
@@ -1959,7 +1975,7 @@
             return alert('Invalid backup file. Please select a valid Sagar_Residency_Backup.json file.');
           }
           if (!confirm('Restore data from this backup? Current data will be replaced.')) return;
-          appState = imported;
+          appState = normalizeAppState(imported);
           saveState();
           updateCloudUI();
           populateFlatDropdowns();
