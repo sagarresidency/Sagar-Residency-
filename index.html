@@ -2100,24 +2100,14 @@
       const paidFlats = Object.values(appState.bills).filter(b => b.month === month && b.status === 'PAID').length;
 
       const reportText =
-        `*SAGAR RESIDENCY — MONTHLY FINANCIAL REPORT*
-` +
-        `Month: *${month}*
-
-` +
-        `• Flats Paid (${month}): ${paidFlats} / 48
-` +
-        `• Total Income Collected: ₹${totalIn.toLocaleString('en-IN')}
-` +
-        `• Total Expenses: ₹${totalOut.toLocaleString('en-IN')}
-` +
-        `• Bank Balance: ₹${bank.toLocaleString('en-IN')}
-` +
-        `• Petty Cash in Hand: ₹${petty.toLocaleString('en-IN')}
-
-` +
-        `Thank you for your cooperation!
-— Treasurer, Sagar Residency`;
+        `*SAGAR RESIDENCY — MONTHLY FINANCIAL REPORT*\n` +
+        `Month: *${month}*\n\n` +
+        `• Flats Paid (${month}): ${paidFlats} / 48\n` +
+        `• Total Income Collected: ₹${totalIn.toLocaleString('en-IN')}\n` +
+        `• Total Expenses: ₹${totalOut.toLocaleString('en-IN')}\n` +
+        `• Bank Balance: ₹${bank.toLocaleString('en-IN')}\n` +
+        `• Petty Cash in Hand: ₹${petty.toLocaleString('en-IN')}\n\n` +
+        `Thank you for your cooperation!\n— Treasurer, Sagar Residency`;
 
       if (confirm(`Publish this ${month} Transparency Report to the Society Noticeboard AND open WhatsApp to share it?`)) {
         appState.notices.unshift({
