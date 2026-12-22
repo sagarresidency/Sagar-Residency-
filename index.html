@@ -915,9 +915,18 @@
 
       const qFlat = params.get('flat');
       const qPin = params.get('pin');
-      if (qFlat && qPin && appState.flats[qFlat] && appState.flats[qFlat].pin === qPin) {
-        session = { role: 'resident', flatNo: qFlat };
-        localStorage.setItem('sagar_session', JSON.stringify(session));
+      if (qFlat && appState.flats[qFlat]) {
+        const flatSelect = document.getElementById('login-flat-select');
+        if (flatSelect) flatSelect.value = qFlat;
+        // Clear any existing session when opening a reminder link so PIN is always required
+        session = null;
+        isAdminView = false;
+        localStorage.removeItem('sagar_session');
+        const pinInput = document.getElementById('login-flat-pin');
+        if (pinInput) {
+          pinInput.value = '';
+          pinInput.focus();
+        }
       }
       if (qFlat || qPin || qSync) {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -1546,7 +1555,7 @@
     function sendDefaulterWhatsApp(flatNo) {
       const st = getFlatDefaulterStats(flatNo);
       const syncParam = getCloudUrl() ? `&sync=${encodeURIComponent(getCloudUrl())}` : '';
-      const appUrl = `${window.location.origin}${window.location.pathname}?flat=${flatNo}&pin=${st.flat.pin}${syncParam}`;
+      const appUrl = `${window.location.origin}${window.location.pathname}?flat=${flatNo}${syncParam}`;
       const monthsList = st.unpaidBills.map(b => `${b.month} (₹${b.amount})`).join(', ');
       const msg = encodeURIComponent(
         `*URGENT MAINTENANCE REMINDER — SAGAR RESIDENCY*\n` +
@@ -1674,7 +1683,7 @@
       const b = appState.bills[billId];
       const flat = appState.flats[b.flatNo];
       const syncParam = getCloudUrl() ? `&sync=${encodeURIComponent(getCloudUrl())}` : '';
-      const appUrl = `${window.location.origin}${window.location.pathname}?flat=${flat.flatNo}&pin=${flat.pin}${syncParam}`;
+      const appUrl = `${window.location.origin}${window.location.pathname}?flat=${flat.flatNo}${syncParam}`;
       const msg = encodeURIComponent(
         `Dear ${flat.name} (Flat ${flat.flatNo}),\n` +
         `Gentle reminder: Sagar Residency maintenance of *₹${b.amount}* for *${b.month}* is pending.\n` +
@@ -1872,11 +1881,11 @@
     function sendMagicLoginWA(flatNo) {
       const f = appState.flats[flatNo];
       const syncParam = getCloudUrl() ? `&sync=${encodeURIComponent(getCloudUrl())}` : '';
-      const link = `${window.location.origin}${window.location.pathname}?flat=${f.flatNo}&pin=${f.pin}${syncParam}`;
+      const link = `${window.location.origin}${window.location.pathname}?flat=${f.flatNo}${syncParam}`;
       const text = encodeURIComponent(
         `Welcome to *Sagar Residency App*!\n` +
-        `Flat: *${f.flatNo}* (${f.name}) | PIN: *${f.pin}*\n` +
-        `Tap for 1-click login: ${link}`
+        `Flat: *${f.flatNo}* (${f.name})\n` +
+        `Open app and enter your 4-digit PIN to login: ${link}`
       );
       window.open(f.phone ? `https://wa.me/91${f.phone}?text=${text}` : `https://wa.me/?text=${text}`, '_blank');
     }
